@@ -1,0 +1,5 @@
+# build output
+/qwentize
+# local state / models
+*.gguf
+.qwentize.json
