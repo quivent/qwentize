@@ -46,6 +46,8 @@ var commands = []command{
 	{"deploy", "cross-compile qwentize and ship it to another machine (e.g. the M4)", cmdDeploy},
 	{"status", "summary of local models (head/head-less), builds, downloads", cmdStatus},
 	{"tree", "render the qwentize hive — models, builds, endpoints, pipeline", cmdTree},
+	{"optimizations", "the Qwen MTP optimizations library — what we already learned", cmdOptimizations},
+	{"opt", "show the optimizations library (alias for `optimizations`)", cmdOptimizations},
 	{"config", "print or edit qwentize config (~/.qwentize.json)", cmdConfig},
 	{"version", "print version + banner", cmdVersion},
 }
@@ -59,7 +61,7 @@ type group struct {
 }
 
 var groups = []group{
-	{"INSPECT", []string{"inspect", "stats", "metrics", "status", "tree"}},
+	{"INSPECT", []string{"inspect", "stats", "metrics", "status", "tree", "optimizations", "opt"}},
 	{"FETCH", []string{"pull", "push", "download"}},
 	{"BUILD", []string{"patch", "convert"}},
 	{"SERVE", []string{"serve", "tune", "server", "bench"}},
