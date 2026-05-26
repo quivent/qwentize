@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // cmdDeploy cross-compiles qwentize for another machine and ships the single
@@ -26,31 +28,31 @@ func cmdDeploy(cfg Config, args []string) error {
 	}
 	out := fmt.Sprintf("/tmp/qwentize-%s-%s", *goos, *arch)
 
-	section(fmt.Sprintf("cross-compile %s/%s", *goos, *arch))
+	term.Step(1, 2, "cross-compile "+term.Cyan.S(*goos+"/"+*arch))
 	build := exec.Command("go", "build", "-trimpath", "-o", out, ".")
 	build.Dir = *src
 	build.Env = append(os.Environ(), "GOOS="+*goos, "GOARCH="+*arch, "CGO_ENABLED=0")
 	build.Stdout, build.Stderr = os.Stdout, os.Stderr
-	fmt.Printf("%s$ GOOS=%s GOARCH=%s CGO_ENABLED=0 go build -o %s%s\n", cDim, *goos, *arch, out, cReset)
+	fmt.Printf("%s$ GOOS=%s GOARCH=%s CGO_ENABLED=0 go build -o %s%s\n", term.SeqDim(), *goos, *arch, out, term.Reset)
 	if err := build.Run(); err != nil {
 		return fmt.Errorf("cross-compile failed: %w", err)
 	}
 	if fi, err := os.Stat(out); err == nil {
-		okMark(fmt.Sprintf("%s (%s)", out, humanBytes(fi.Size())))
+		term.Ok(fmt.Sprintf("%s (%s)", out, humanBytes(fi.Size())))
 	}
 
 	target, ok := cfg.Hosts[*host]
 	if *buildOnly || !ok {
 		if !ok && !*buildOnly {
-			warnMark("host alias " + *host + " not in config.hosts — built only.")
+			term.Warn("host alias " + term.Cyan.S(*host) + " not in config.hosts — built only.")
 		}
-		section("ship it yourself")
-		info("scp " + out + " <user@host>:" + *remotePath)
-		info("ssh <user@host> chmod +x " + *remotePath)
+		term.Section("ship it yourself")
+		term.Info(term.Dim("scp " + out + " <user@host>:" + *remotePath))
+		term.Info(term.Dim("ssh <user@host> chmod +x " + *remotePath))
 		return nil
 	}
 
-	section("ship → " + target + ":" + *remotePath)
+	term.Step(2, 2, "ship → "+term.Cyan.S(target+":"+*remotePath))
 	dir := *remotePath
 	if i := strings.LastIndex(dir, "/"); i > 0 {
 		dir = dir[:i]
@@ -64,6 +66,6 @@ func cmdDeploy(cfg Config, args []string) error {
 	if err := run(nil, "ssh", target, "chmod +x "+*remotePath); err != nil {
 		return err
 	}
-	okMark("deployed — on the M4: qwentize doctor && qwentize config init")
+	term.Ok(term.Jade.S("deployed") + " — on the M4: qwentize doctor && qwentize config init")
 	return nil
 }

@@ -6,8 +6,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/quivent/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // A pstep is one stage of the embedded MTP pipeline. Local stages run by
@@ -16,6 +18,7 @@ import (
 type pstep struct {
 	label  string
 	where  string
+	verify bool     // a "verify behind" stage (cyan) vs a "fire ahead" stage (gold)
 	self   []string // qwentize subcommand argv (local stage)
 	remote string   // shell command for the M4 stage
 	done   func(cfg Config, p ppar) bool
@@ -57,7 +60,7 @@ func pipelineSteps(p ppar) []pstep {
 			done: func(c Config, p ppar) bool { return ggufHasHead(p.gguf) },
 		},
 		{
-			label: "verify head", where: "box",
+			label: "verify head", where: "box", verify: true,
 			self: []string{"inspect", p.gguf},
 			done: func(c Config, p ppar) bool { return ggufHasHead(p.gguf) },
 		},
@@ -98,19 +101,7 @@ func cmdPipeline(cfg Config, args []string) error {
 	steps := pipelineSteps(p)
 
 	if !*go_ {
-		section("MTP pipeline — " + name)
-		info(dim("train the head on the M4, convert + serve on this box"))
-		fmt.Println()
-		for i, s := range steps {
-			mark := cDim + "○" + cReset
-			if s.done != nil && s.done(cfg, p) {
-				mark = cGreen + "✓" + cReset
-			}
-			fmt.Printf("  %s %s%d%s  %-38s %s[%s]%s\n", mark, cBold, i+1, cReset, s.label, cDim, s.where, cReset)
-		}
-		fmt.Println()
-		info(dim("run:  qwentize pipeline --go            (all stages)"))
-		info(dim("      qwentize pipeline --from 4 --go   (resume from convert)"))
+		pipelineShow(cfg, p, name, steps)
 		return nil
 	}
 
@@ -119,9 +110,9 @@ func cmdPipeline(cfg Config, args []string) error {
 		if n < *from || n > *to {
 			continue
 		}
-		section(fmt.Sprintf("stage %d/%d — %s  [%s]", n, len(steps), s.label, s.where))
+		term.Step(n, len(steps), s.label+"  "+term.Dim("["+s.where+"]"))
 		if s.done != nil && s.done(cfg, p) {
-			okMark("already done — skipping")
+			term.Ok("already done — skipping")
 			continue
 		}
 		if len(s.self) > 0 {
@@ -135,14 +126,102 @@ func cmdPipeline(cfg Config, args []string) error {
 		// remote (M4) stage
 		target, ok := cfg.Hosts[*host]
 		if !ok {
-			warnMark("host alias " + *host + " not configured — run this on the M4:")
-			info("  " + s.remote)
+			term.Warn("host alias " + term.Cyan.S(*host) + " not configured — run this on the M4:")
+			term.Info(term.Dim(s.remote))
 			return fmt.Errorf("stage %d runs on %q; add it to config.hosts or run it there", n, *host)
 		}
 		if err := run(nil, "ssh", target, s.remote); err != nil {
 			return fmt.Errorf("stage %d (remote) failed: %w", n, err)
 		}
 	}
-	okMark("pipeline complete")
+	term.Ok(term.Jade.S("pipeline complete"))
 	return nil
+}
+
+// pipelineShow renders the MTP pipeline as the hero: a staged quiver flow,
+// gold "fire ahead" stages and cyan "verify behind" stages chained by the
+// speculative arrow »»———→. Done stages glow jade ⬢; pending ones dim ⬡.
+func pipelineShow(cfg Config, p ppar, name string, steps []pstep) {
+	term.Section("MTP pipeline — " + name)
+	fmt.Println()
+	fmt.Printf("    %s   %s\n", quiver(), term.Dim("fire ahead, verify behind"))
+	fmt.Println("    " + term.Dim("train the head on the M4, convert + serve on this box"))
+	fmt.Println()
+
+	for i, s := range steps {
+		done := s.done != nil && s.done(cfg, p)
+		// glyph: jade-filled hex when done, dim hollow hex when pending.
+		glyph := term.Dim("⬡")
+		if done {
+			glyph = term.Jade.S("⬢")
+		}
+		// semantic hue: cyan for the "verify behind" tap, gold otherwise.
+		hue := term.Gold
+		if s.verify {
+			hue = term.Cyan
+		}
+		label := hue.S(s.label)
+		if !done {
+			label = term.Dim(label) // pending stages recede
+		}
+		num := term.Gold.Seq() + fmt.Sprintf("%d", i+1) + pReset()
+		where := term.Dim("» " + s.where)
+		fmt.Printf("    %s  %s  %s  %s\n", glyph, num, pPad(label, 40), where)
+		// the quiver thread between stages.
+		if i < len(steps)-1 {
+			fmt.Printf("    %s\n", pThread(done))
+		}
+	}
+	fmt.Println()
+	term.Info(term.Dim("run:  ") + term.Bold("qwentize pipeline --go") + term.Dim("            (all stages)"))
+	term.Info(term.Dim("      ") + term.Bold("qwentize pipeline --from 4 --go") + term.Dim("   (resume from convert)"))
+}
+
+// quiver returns the full speculative arrow: gold draws ahead, cyan verifies.
+func quiver() string {
+	return term.Gold.S("»»———") + term.Cyan.S("→")
+}
+
+// pThread is the vertical connector between stages — jade once the upstream
+// stage is done (the chain has reached here), dim while still pending.
+func pThread(done bool) string {
+	if done {
+		return term.Jade.S("│")
+	}
+	return term.Dim("╎")
+}
+
+// pPad right-pads s to n visible columns (ANSI-aware) for column alignment.
+func pPad(s string, n int) string {
+	w := pVisWidth(s)
+	if w >= n {
+		return s
+	}
+	return s + strings.Repeat(" ", n-w)
+}
+
+// pVisWidth counts visible runes, ignoring ANSI escapes.
+func pVisWidth(s string) int {
+	n, esc := 0, false
+	for _, r := range s {
+		switch {
+		case r == '\033':
+			esc = true
+		case esc && r == 'm':
+			esc = false
+		case esc:
+			// inside escape sequence
+		default:
+			n++
+		}
+	}
+	return n
+}
+
+// pReset returns Reset only when styling is on.
+func pReset() string {
+	if term.Enabled() {
+		return term.Reset
+	}
+	return ""
 }

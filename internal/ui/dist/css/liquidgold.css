@@ -1,0 +1,55 @@
+/* liquidgold.css — agent 1. Ambient generative gold background ("Aurum").
+ * Owns ONLY the #fx-aurum canvas. Scoped under .fx-aurum. Token-driven; the
+ * only literal colors live in the JS shader/2d fallback (allowed there). The
+ * canvas is fixed behind everything, ignores pointer events, and never
+ * interferes with the UI above it. See DESIGN_SYSTEM.md §4. */
+
+.fx-aurum {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: var(--z-base);
+  display: block;
+  /* Obsidian floor so the canvas never flashes white before WebGL/2d paints,
+   * and so the still-fallback layer reads as molten gold over the void. */
+  background-color: var(--bg-void);
+}
+
+/* CSS-only fallback: if neither WebGL nor canvas-2d is available, the JS adds
+ * .fx-aurum-css-fallback and we paint a tasteful still molten-gold glow with
+ * pure CSS gradients — top-right primary source + lower-left deep pool. */
+.fx-aurum.fx-aurum-css-fallback {
+  background-image:
+    radial-gradient(120% 90% at 74% 2%,
+      rgba(246, 223, 154, 0.16) 0%,
+      rgba(217, 180, 90, 0.11) 22%,
+      rgba(166, 128, 47, 0.06) 46%,
+      transparent 72%),
+    radial-gradient(80% 70% at 18% 96%,
+      rgba(166, 128, 47, 0.07) 0%,
+      rgba(110, 83, 26, 0.03) 50%,
+      transparent 78%);
+  background-repeat: no-repeat;
+}
+
+/* Reduced motion: the JS already paints a still frame and never animates. We
+ * also guarantee the CSS gradient is present as a belt-and-braces still glow,
+ * so motion-off users still get the ambient warmth even if canvas init is
+ * skipped for any reason. */
+@media (prefers-reduced-motion: reduce) {
+  .fx-aurum {
+    background-image:
+      radial-gradient(120% 90% at 74% 2%,
+        rgba(246, 223, 154, 0.14) 0%,
+        rgba(217, 180, 90, 0.10) 24%,
+        rgba(166, 128, 47, 0.05) 48%,
+        transparent 74%),
+      radial-gradient(80% 70% at 18% 96%,
+        rgba(166, 128, 47, 0.06) 0%,
+        rgba(110, 83, 26, 0.025) 52%,
+        transparent 80%);
+    background-repeat: no-repeat;
+  }
+}

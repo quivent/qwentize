@@ -16,6 +16,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // The `server` suite is the observability side of a running server: status,
@@ -48,19 +50,20 @@ func cmdServer(cfg Config, args []string) error {
 func cmdBench(cfg Config, args []string) error { return srvBench(cfg, args) }
 
 func serverUsage() {
-	fmt.Printf("%sserver%s — observe a running qwen/llama server\n\n", cBold+cCyan, cReset)
-	fmt.Printf("usage: %sqwentize server%s <subcommand> [args]\n\n", cBold, cReset)
+	fmt.Printf("%s %s — observe a running qwen/llama server\n\n", term.Hex(), term.Bold(term.Cyan.S("server")))
+	fmt.Printf("usage: %s %s\n\n", term.Bold("qwentize server"), term.InkFaint.S("<subcommand> [args]"))
 	rows := [][2]string{
 		{"status", "health + model + ctx + slots (busy/idle) + kv-cache + request counts"},
 		{"metrics", "scrape the server's Prometheus /metrics (--watch N to refresh)"},
 		{"bench", "load-test it: TTFT, decode tok/s, aggregate throughput, latency p50/p95"},
 	}
 	for _, r := range rows {
-		fmt.Printf("  %s%-9s%s %s│%s %s\n", cBold, r[0], cReset, cCyan, cReset, r[1])
+		fmt.Printf("  %s %s %s\n", term.Bold(pad(r[0], 9)), term.Cyan.S("│"), r[1])
 	}
-	fmt.Printf("\ncommon flags: %s-e <endpoint|url>%s  %s--json%s   (`bench` is also top-level: `qwentize bench`)\n",
-		cDim, cReset, cDim, cReset)
-	fmt.Printf("%sneeds `qwentize serve` with --metrics/--slots (on by default).%s\n", cDim, cReset)
+	fmt.Printf("\ncommon flags: %s  %s   %s\n",
+		term.Cyan.S("-e <endpoint|url>"), term.Cyan.S("--json"),
+		term.InkFaint.S("(`bench` is also top-level: `qwentize bench`)"))
+	fmt.Printf("%s\n", term.InkFaint.S("needs `qwentize serve` with --metrics/--slots (on by default)."))
 }
 
 // --- status ---
@@ -99,9 +102,9 @@ func srvStatus(cfg Config, args []string) error {
 		if *asJSON {
 			return emitJSON(st)
 		}
-		section("status — " + name)
-		kv("endpoint", base)
-		failMark("unreachable: " + err.Error())
+		term.Section("status — " + name)
+		term.KV("endpoint", term.Cyan.S(base))
+		term.Fail("unreachable: " + err.Error())
 		return nil
 	}
 	st.Up = true
@@ -148,23 +151,41 @@ func srvStatus(cfg Config, args []string) error {
 	if *asJSON {
 		return emitJSON(st)
 	}
-	section("status — " + name)
-	kv("endpoint", base)
-	kv("status", cGreen+st.Health+cReset)
+	term.Section("status — " + name)
+	term.KV("endpoint", term.Cyan.S(base))
+	term.KV("status", term.Jade.S("● "+st.Health))
 	if st.Model != "" {
-		kv("model", st.Model)
+		term.KV("model", term.Cyan.S(st.Model))
 	}
 	if st.NCtx > 0 {
-		kv("context", strconv.Itoa(st.NCtx))
+		term.KV("context", strconv.Itoa(st.NCtx))
 	}
+
+	// health/slots as a honeycomb tree: a node per slot, jade=busy, faint=idle.
+	root := term.NewNode("server").With(term.Jade, st.Health)
 	if st.Slots > 0 {
-		kv("slots", fmt.Sprintf("%d total · %d busy · %d idle", st.Slots, st.SlotsBusy, st.Slots-st.SlotsBusy))
+		slotsNode := root.Child("slots").With(term.Cyan,
+			fmt.Sprintf("%d total · %d busy · %d idle", st.Slots, st.SlotsBusy, st.Slots-st.SlotsBusy))
+		for i := 0; i < st.Slots; i++ {
+			if i < st.SlotsBusy {
+				slotsNode.Child(fmt.Sprintf("slot %d", i)).With(term.Jade, "busy")
+			} else {
+				slotsNode.Child(fmt.Sprintf("slot %d", i)).With(term.InkFaint, "idle")
+			}
+		}
 	}
-	kv("kv cache", fmt.Sprintf("%.1f%% used", st.KVCacheUsage*100))
-	kv("requests", fmt.Sprintf("%d processing · %d deferred", st.Processing, st.Deferred))
+	kvc := term.Jade
+	if st.KVCacheUsage >= 0.9 {
+		kvc = term.Loss
+	} else if st.KVCacheUsage >= 0.6 {
+		kvc = term.Gold
+	}
+	root.Child("kv cache").With(kvc, fmt.Sprintf("%.1f%% used", st.KVCacheUsage*100))
+	root.Child("requests").With(term.Ink, fmt.Sprintf("%d processing · %d deferred", st.Processing, st.Deferred))
 	if st.PredictedTokps > 0 {
-		kv("gen rate", fmt.Sprintf("%.1f tok/s (last)", st.PredictedTokps))
+		root.Child("gen rate").With(term.Gold, fmt.Sprintf("%.1f tok/s (last)", st.PredictedTokps))
 	}
+	fmt.Print(root.Render())
 	return nil
 }
 
@@ -190,16 +211,20 @@ func srvMetrics(cfg Config, args []string) error {
 		if *asJSON {
 			return emitJSON(m)
 		}
-		section("metrics — " + name)
-		rows := []struct{ label, key, unit string }{
-			{"gen tok/s (now)", "llamacpp:predicted_tokens_seconds", ""},
-			{"prompt tok/s (now)", "llamacpp:prompt_tokens_seconds", ""},
-			{"kv cache usage", "llamacpp:kv_cache_usage_ratio", "%"},
-			{"kv cache tokens", "llamacpp:kv_cache_tokens", ""},
-			{"requests processing", "llamacpp:requests_processing", ""},
-			{"requests deferred", "llamacpp:requests_deferred", ""},
-			{"tokens generated", "llamacpp:tokens_predicted_total", ""},
-			{"prompt tokens", "llamacpp:prompt_tokens_total", ""},
+		term.Section("metrics — " + name)
+		term.KV("endpoint", term.Cyan.S(base))
+		rows := []struct {
+			label, key, unit string
+			color            term.Color
+		}{
+			{"gen tok/s (now)", "llamacpp:predicted_tokens_seconds", "", term.Gold},
+			{"prompt tok/s (now)", "llamacpp:prompt_tokens_seconds", "", term.Gold},
+			{"kv cache usage", "llamacpp:kv_cache_usage_ratio", "%", term.Jade},
+			{"kv cache tokens", "llamacpp:kv_cache_tokens", "", term.Ink},
+			{"requests processing", "llamacpp:requests_processing", "", term.Ink},
+			{"requests deferred", "llamacpp:requests_deferred", "", term.Ink},
+			{"tokens generated", "llamacpp:tokens_predicted_total", "", term.Cyan},
+			{"prompt tokens", "llamacpp:prompt_tokens_total", "", term.Cyan},
 		}
 		for _, r := range rows {
 			v, ok := m[r.key]
@@ -207,9 +232,9 @@ func srvMetrics(cfg Config, args []string) error {
 				continue
 			}
 			if r.unit == "%" {
-				kv(r.label, fmt.Sprintf("%.1f%%", v*100))
+				term.KV(r.label, r.color.S(fmt.Sprintf("%.1f%%", v*100)))
 			} else {
-				kv(r.label, trimFloat(v))
+				term.KV(r.label, r.color.S(trimFloat(v)))
 			}
 		}
 		return nil
@@ -223,7 +248,7 @@ func srvMetrics(cfg Config, args []string) error {
 		if err := render(); err != nil {
 			return err
 		}
-		info(dim(fmt.Sprintf("watching %s every %ds — Ctrl-C to stop", name, *watch)))
+		term.Info(term.InkFaint.S(fmt.Sprintf("watching %s every %ds — Ctrl-C to stop", name, *watch)))
 		time.Sleep(time.Duration(*watch) * time.Second)
 	}
 }
@@ -310,10 +335,10 @@ func srvBench(cfg Config, args []string) error {
 	}
 
 	if !*asJSON {
-		section("bench — " + name)
-		kv("endpoint", base)
-		kv("requests", fmt.Sprintf("%d  (concurrency %d)", *n, *conc))
-		kv("max tokens", strconv.Itoa(*maxTok))
+		term.Section("bench — " + name)
+		term.KV("endpoint", term.Cyan.S(base))
+		term.KV("requests", fmt.Sprintf("%d  %s", *n, term.InkFaint.S(fmt.Sprintf("(concurrency %d)", *conc))))
+		term.KV("max tokens", strconv.Itoa(*maxTok))
 	}
 
 	req := chatReq{
@@ -337,7 +362,7 @@ func srvBench(cfg Config, args []string) error {
 				results[i] = benchOnce(base, *key, req)
 				d := atomic.AddInt64(&done, 1)
 				if !*asJSON {
-					fmt.Printf("\r  %srunning… %d/%d%s", cDim, d, *n, cReset)
+					fmt.Printf("\r  %s %s", term.Hex(), term.InkFaint.S(fmt.Sprintf("running… %d/%d", d, *n)))
 				}
 			}
 		}()
@@ -394,16 +419,53 @@ func srvBench(cfg Config, args []string) error {
 		return emitJSON(sum)
 	}
 	fmt.Println()
-	kv("completed", fmt.Sprintf("%d ok · %d failed", sum.Completed, sum.Failures))
-	kv("wall time", fmt.Sprintf("%.2fs", sum.WallSeconds))
-	kv("decode tok/s", fmt.Sprintf("%.1f mean per stream (excl. prefill)", sum.DecodeTokpsMean))
-	kv("throughput", fmt.Sprintf("%.1f tok/s aggregate (all streams) · %.1f req/s", sum.AggregateTokps, sum.RequestsPerSec))
-	kv("TTFT", fmt.Sprintf("%.0f ms mean · %.0f p50 · %.0f p95", sum.TTFTmsMean, sum.TTFTmsP50, sum.TTFTmsP95))
-	kv("latency", fmt.Sprintf("%.0f ms p50 · %.0f p95", sum.LatencyMsP50, sum.LatencyMsP95))
+
+	// throughput / TTFT / latency as a metric|value table; numbers right-aligned.
+	// a small gold bar visualizes the two tok/s rows against the higher of them.
+	maxTps := sum.AggregateTokps
+	if sum.DecodeTokpsMean > maxTps {
+		maxTps = sum.DecodeTokpsMean
+	}
+	okTag := term.Jade.S(strconv.Itoa(sum.Completed) + " ok")
+	if sum.Failures > 0 {
+		okTag += term.InkFaint.S(" · ") + term.Loss.S(strconv.Itoa(sum.Failures)+" failed")
+	} else {
+		okTag += term.InkFaint.S(" · 0 failed")
+	}
+
+	tbl := term.NewTable("metric", "value", "").Right(1)
+	tbl.Row("completed", okTag, "")
+	tbl.Row("wall time", fmt.Sprintf("%.2fs", sum.WallSeconds), "")
+	tbl.Row("decode tok/s", term.Gold.S(fmt.Sprintf("%.1f", sum.DecodeTokpsMean)),
+		bar(sum.DecodeTokpsMean, maxTps)+term.InkFaint.S(" per stream, excl. prefill"))
+	tbl.Row("throughput", term.Gold.S(fmt.Sprintf("%.1f", sum.AggregateTokps)),
+		bar(sum.AggregateTokps, maxTps)+term.InkFaint.S(fmt.Sprintf(" aggregate · %.1f req/s", sum.RequestsPerSec)))
+	tbl.Row("TTFT (ms)", fmt.Sprintf("%.0f", sum.TTFTmsMean),
+		term.InkFaint.S(fmt.Sprintf("mean · %.0f p50 · %.0f p95", sum.TTFTmsP50, sum.TTFTmsP95)))
+	tbl.Row("latency (ms)", fmt.Sprintf("%.0f", sum.LatencyMsP50),
+		term.InkFaint.S(fmt.Sprintf("p50 · %.0f p95", sum.LatencyMsP95)))
+	fmt.Print(tbl.Render())
+
 	if fails > 0 {
-		warnMark(fmt.Sprintf("%d request(s) failed — first error: %v", fails, firstErr(results)))
+		term.Warn(fmt.Sprintf("%d request(s) failed — first error: %v", fails, firstErr(results)))
 	}
 	return nil
+}
+
+// bar renders a short gold sparkbar for v relative to max (8 cells).
+func bar(v, max float64) string {
+	const cells = 8
+	if max <= 0 {
+		return ""
+	}
+	n := int(v/max*cells + 0.5)
+	if n > cells {
+		n = cells
+	}
+	if n < 0 {
+		n = 0
+	}
+	return term.Gold.S(strings.Repeat("▰", n)) + term.InkFaint.S(strings.Repeat("▱", cells-n))
 }
 
 // benchOnce fires one streaming chat request and times it: TTFT (first token),

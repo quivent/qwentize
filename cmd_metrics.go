@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"time"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 type metricRecord struct {
@@ -57,7 +59,8 @@ func metricsBench(cfg Config, args []string) error {
 		return fmt.Errorf("llama-bench not found — build it in %s (cmake --build build --target llama-bench)", cfg.LlamaCpp)
 	}
 
-	section("benchmark " + filepath.Base(model))
+	term.Section("benchmark " + filepath.Base(model))
+	term.Step(1, 2, "running llama-bench")
 	out, err := capture(bench, "-m", model, "-ngl", strconv.Itoa(*ngl),
 		"-p", strconv.Itoa(*pp), "-n", strconv.Itoa(*tg), "-o", "json")
 	if err != nil {
@@ -78,9 +81,10 @@ func metricsBench(cfg Config, args []string) error {
 			rec.PPTps = ts
 		}
 	}
-	fmt.Printf("  prefill   %.1f tok/s\n", rec.PPTps)
-	fmt.Printf("  generate  %.2f tok/s\n", rec.TGTps)
+	term.KV("prefill", term.Cyan.S(fmt.Sprintf("%.1f tok/s", rec.PPTps)))
+	term.KV("generate", term.Bold(term.Jade.S(fmt.Sprintf("%.2f tok/s", rec.TGTps))))
 
+	term.Step(2, 2, "recording run")
 	f, err := os.OpenFile(metricsFile(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		return err
@@ -88,19 +92,19 @@ func metricsBench(cfg Config, args []string) error {
 	defer f.Close()
 	b, _ := json.Marshal(rec)
 	fmt.Fprintln(f, string(b))
-	okMark("recorded → " + metricsFile())
+	term.Ok("recorded → " + term.Cyan.S(metricsFile()))
 	return nil
 }
 
 func metricsShow(cfg Config, args []string) error {
 	f, err := os.Open(metricsFile())
 	if err != nil {
-		info(dim("no metrics yet — run `qwentize metrics bench <model.gguf>`"))
+		term.Info(term.Dim("no metrics yet — run `qwentize metrics bench <model.gguf>`"))
 		return nil
 	}
 	defer f.Close()
-	section("recorded runs")
-	fmt.Printf("  %-20s %-32s %-5s %-9s %-9s %s\n", "time", "model", "ngl", "prefill", "gen", "note")
+
+	var recs []metricRecord
 	sc := bufio.NewScanner(f)
 	sc.Buffer(make([]byte, 1<<20), 1<<20)
 	for sc.Scan() {
@@ -108,12 +112,46 @@ func metricsShow(cfg Config, args []string) error {
 		if json.Unmarshal(sc.Bytes(), &r) != nil {
 			continue
 		}
+		recs = append(recs, r)
+	}
+
+	term.Section("recorded runs")
+	if len(recs) == 0 {
+		term.Info(term.Dim("(no runs recorded yet)"))
+		return nil
+	}
+
+	// find best/worst gen tok/s to highlight jade/loss.
+	best, worst := -1, -1
+	for i, r := range recs {
+		if best < 0 || r.TGTps > recs[best].TGTps {
+			best = i
+		}
+		if worst < 0 || r.TGTps < recs[worst].TGTps {
+			worst = i
+		}
+	}
+	if len(recs) < 2 {
+		worst = -1 // nothing to contrast against
+	}
+
+	tbl := term.NewTable("time", "model", "ngl", "prefill", "gen", "note").Right(2, 3, 4)
+	for i, r := range recs {
 		t := r.Time
 		if len(t) > 19 {
 			t = t[:19]
 		}
-		fmt.Printf("  %-20s %-32s %-5d %-9.1f %-9.2f %s\n", t, trunc(r.Model, 32), r.NGL, r.PPTps, r.TGTps, r.Note)
+		gen := fmt.Sprintf("%.2f", r.TGTps)
+		switch i {
+		case best:
+			gen = term.Jade.S(gen)
+		case worst:
+			gen = term.Loss.S(gen)
+		}
+		tbl.Row(t, trunc(r.Model, 32), fmt.Sprintf("%d", r.NGL),
+			fmt.Sprintf("%.1f", r.PPTps), gen, term.Dim(r.Note))
 	}
+	fmt.Println(tbl.Render())
 	return nil
 }
 

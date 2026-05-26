@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/quivent/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // cmdStats prints a quantitative breakdown of a GGUF: parameter count, on-disk
@@ -30,14 +31,14 @@ func cmdStats(cfg Config, args []string) error {
 	}
 	params := g.Params()
 
-	section(filepath.Base(path))
-	fmt.Printf("  params      %s (%d)\n", billions(params), params)
-	fmt.Printf("  file size   %s\n", humanBytes(size))
+	term.Section(filepath.Base(path))
+	term.KV("params", fmt.Sprintf("%s %s", term.Bold(billions(params)), term.Dim(fmt.Sprintf("(%d)", params))))
+	term.KV("file size", humanBytes(size))
 	if params > 0 && size > 0 {
-		fmt.Printf("  bits/param  %.2f\n", float64(size*8)/float64(params))
+		term.KV("bits/param", fmt.Sprintf("%.2f", float64(size*8)/float64(params)))
 	}
 
-	section("quantization mix")
+	term.Section("quantization mix")
 	mix := g.TypeMix()
 	type row struct {
 		name string
@@ -48,12 +49,15 @@ func cmdStats(cfg Config, args []string) error {
 		rows = append(rows, row{n, s})
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].st.Params > rows[j].st.Params })
+	qt := term.NewTable("type", "tensors", "params", "share").Right(1, 2, 3)
 	for _, r := range rows {
 		pct := 100 * float64(r.st.Params) / float64(params)
-		fmt.Printf("  %-8s %4d tensors  %8s  %5.1f%%\n", r.name, r.st.Count, billions(r.st.Params), pct)
+		qt.Row(term.Cyan.S(r.name), fmt.Sprintf("%d", r.st.Count), billions(r.st.Params),
+			fmt.Sprintf("%s %5.1f%%", pctBar(pct), pct))
 	}
+	fmt.Println(qt.Render())
 
-	section("params by section")
+	term.Section("params by section")
 	sec := map[string]uint64{}
 	for _, t := range g.Tensors {
 		sec[classify(t.Name)] += t.Elems()
@@ -67,11 +71,28 @@ func cmdStats(cfg Config, args []string) error {
 		srows = append(srows, srow{n, p})
 	}
 	sort.Slice(srows, func(i, j int) bool { return srows[i].p > srows[j].p })
+	st := term.NewTable("section", "params", "share").Right(1, 2)
 	for _, r := range srows {
 		pct := 100 * float64(r.p) / float64(params)
-		fmt.Printf("  %-12s %8s  %5.1f%%\n", r.name, billions(r.p), pct)
+		// the MTP head is the prize — paint its row jade.
+		name := r.name
+		if r.name == "MTP head" {
+			name = term.Jade.S(r.name)
+		}
+		st.Row(name, billions(r.p), fmt.Sprintf("%s %5.1f%%", pctBar(pct), pct))
 	}
+	fmt.Println(st.Render())
 	return nil
+}
+
+// pctBar renders a tiny 5-cell gold meter for a 0..100 percentage.
+func pctBar(pct float64) string {
+	const cells = 5
+	full := int(pct/100*cells + 0.5)
+	if full > cells {
+		full = cells
+	}
+	return term.GoldDeep.S(strings.Repeat("▆", full)) + term.InkFaint.S(strings.Repeat("▁", cells-full))
 }
 
 func classify(name string) string {

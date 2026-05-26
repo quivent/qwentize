@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // resolveRepo maps a config alias to a repo id, or returns the arg unchanged.
@@ -39,8 +41,18 @@ func cmdPull(cfg Config, args []string) error {
 	if t := cfg.token(); t != "" {
 		env = append(env, "HF_TOKEN="+t)
 	}
-	section(fmt.Sprintf("pull %s → %s", repo, out))
-	return run(env, "hf", cmd...)
+	term.Section("pull")
+	term.KV("repo", term.Cyan.S(repo))
+	term.KV("dest", out)
+	if *include != "" {
+		term.KV("include", *include)
+	}
+	term.Step(1, 1, "downloading from HuggingFace")
+	if err := run(env, "hf", cmd...); err != nil {
+		return err
+	}
+	term.Ok("pulled " + term.Cyan.S(repo))
+	return nil
 }
 
 // cmdDownload fetches a HuggingFace dataset (--dataset) or a direct URL
@@ -65,8 +77,15 @@ func cmdDownload(cfg Config, args []string) error {
 		if t := cfg.token(); t != "" {
 			env = append(env, "HF_TOKEN="+t)
 		}
-		section("download dataset " + target + " → " + out)
-		return run(env, "hf", "download", target, "--repo-type", "dataset", "--local-dir", out)
+		term.Section("download dataset")
+		term.KV("dataset", term.Cyan.S(target))
+		term.KV("dest", out)
+		term.Step(1, 1, "downloading dataset")
+		if err := run(env, "hf", "download", target, "--repo-type", "dataset", "--local-dir", out); err != nil {
+			return err
+		}
+		term.Ok("downloaded " + term.Cyan.S(target))
+		return nil
 	}
 
 	if !strings.Contains(target, "://") {
@@ -75,8 +94,15 @@ func cmdDownload(cfg Config, args []string) error {
 	if !have("wget") {
 		return fmt.Errorf("wget not found")
 	}
-	section("download " + target + " → " + *dir)
-	return run(nil, "wget", "-c", "--content-disposition", "-P", *dir, target)
+	term.Section("download")
+	term.KV("url", term.Cyan.S(target))
+	term.KV("dest", *dir)
+	term.Step(1, 1, "fetching (resumable)")
+	if err := run(nil, "wget", "-c", "--content-disposition", "-P", *dir, target); err != nil {
+		return err
+	}
+	term.Ok("downloaded " + term.Cyan.S(target))
+	return nil
 }
 
 func cmdPush(cfg Config, args []string) error {
@@ -99,12 +125,20 @@ func cmdPush(cfg Config, args []string) error {
 	if *private {
 		cmd = append(cmd, "--private")
 	}
+	term.Section("push")
+	term.KV("local", local)
+	term.KV("repo", term.Cyan.S(repo))
+	term.KV("type", *typ)
 	var env []string
 	if t := cfg.token(); t != "" {
 		env = append(env, "HF_TOKEN="+t)
 	} else {
-		warnMark("no HF token set — push will fail unless you are logged in")
+		term.Warn("no HF token set — push will fail unless you are logged in")
 	}
-	section(fmt.Sprintf("push %s → %s", local, repo))
-	return run(env, "hf", cmd...)
+	term.Step(1, 1, "uploading to HuggingFace")
+	if err := run(env, "hf", cmd...); err != nil {
+		return err
+	}
+	term.Ok("pushed → " + term.Cyan.S(repo))
+	return nil
 }

@@ -1,0 +1,56 @@
+/* abundance.css — the abundance particle field (signature visual, agent 2).
+ * Rising golden motes / embers / coins-of-light. Scoped under .fx-abundance.
+ * Tokens only; motion gated by prefers-reduced-motion in the JS layer. */
+
+.fx-abundance {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  /* a faint vertical wash so the field reads as rising warmth even before paint */
+  background: radial-gradient(
+    120% 90% at 50% 110%,
+    rgba(217, 180, 90, 0.05),
+    transparent 62%
+  );
+  /* fade the motes into the layout edges so nothing terminates hard */
+  -webkit-mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    #000 12%,
+    #000 78%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to top,
+    transparent 0%,
+    #000 12%,
+    #000 78%,
+    transparent 100%
+  );
+}
+
+.fx-abundance.fx-abundance--jade {
+  background: radial-gradient(
+    120% 90% at 50% 110%,
+    rgba(74, 222, 128, 0.045),
+    transparent 62%
+  );
+}
+
+.fx-abundance > canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* When interactive is requested the host element wants to receive the cursor;
+ * the canvas itself never steals events. */
+.fx-abundance.fx-abundance--interactive {
+  pointer-events: auto;
+}
+.fx-abundance.fx-abundance--interactive > canvas {
+  pointer-events: none;
+}

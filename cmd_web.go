@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // talkOpen opens a server's built-in web chat UI (the page llama-server serves
@@ -33,33 +35,36 @@ func talkOpen(cfg Config, args []string) error {
 	url := base + p
 
 	if *printOnly {
+		// machine-readable: plain URL, zero ANSI, no styling.
 		fmt.Println(url)
 		return nil
 	}
 
-	section("web — " + name)
-	kv("url", url)
+	term.Section("web — " + name)
+	term.KV("url", term.Cyan.S(url))
 
 	var h struct {
 		Status string `json:"status"`
 	}
 	if err := getJSON(base, "/health", *key, &h); err != nil {
-		warnMark("server looks unreachable (" + err.Error() + ") — opening anyway; it may still be starting")
+		term.Warn("server looks unreachable (" + err.Error() + ") — opening anyway; it may still be starting")
 	} else {
 		st := h.Status
 		if st == "" {
 			st = "ok"
 		}
-		okMark("server up: " + st)
+		term.KV("status", term.Jade.S("● up")+term.InkFaint.S(" ("+st+")"))
 	}
 
+	// gold ⬢ "opening …" line before handing off to the platform opener.
+	term.Info("opening " + term.Cyan.S(url) + term.InkFaint.S(" …"))
 	opener, err := openBrowser(url)
 	if err != nil {
-		failMark("couldn't open a browser automatically: " + err.Error())
-		info(dim("open this URL yourself: " + url))
+		term.Fail("couldn't open a browser automatically: " + err.Error())
+		term.Info(term.InkFaint.S("open this URL yourself: ") + term.Cyan.S(url))
 		return nil
 	}
-	okMark("opened in browser via " + opener)
+	term.Ok("opened in browser via " + term.Bold(opener))
 	return nil
 }
 

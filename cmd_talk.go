@@ -13,6 +13,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // cmdTalk is the client suite: talk to a running qwen/llama server (the one
@@ -56,8 +58,8 @@ func cmdTalk(cfg Config, args []string) error {
 }
 
 func talkUsage() {
-	fmt.Printf("%stalk%s — speak to a running qwen/llama server\n\n", cBold+cCyan, cReset)
-	fmt.Printf("usage: %sqwentize talk%s <subcommand> [args]\n\n", cBold, cReset)
+	fmt.Printf("%s %s — speak to a running qwen/llama server\n\n", term.Hex(), term.Bold(term.Cyan.S("talk")))
+	fmt.Printf("usage: %s %s\n\n", term.Bold("qwentize talk"), term.InkFaint.S("<subcommand> [args]"))
 	rows := [][2]string{
 		{"ask <prompt>", "single prompt → answer (no history); reads stdin if piped"},
 		{"chat", "interactive multi-turn chat that keeps context"},
@@ -76,12 +78,13 @@ func talkUsage() {
 			fmt.Println()
 			continue
 		}
-		fmt.Printf("  %s%-20s%s %s│%s %s\n", cBold, r[0], cReset, cCyan, cReset, r[1])
+		fmt.Printf("  %s %s %s\n", term.Bold(pad(r[0], 20)), term.Cyan.S("│"), r[1])
 	}
-	fmt.Printf("\ncommon flags: %s-e <endpoint|url>%s  %s-m <model>%s  %s-s <system>%s  %s--temp%s  %s--max%s\n",
-		cDim, cReset, cDim, cReset, cDim, cReset, cDim, cReset, cDim, cReset)
-	fmt.Printf("%spick a server once with `talk use <name>`, or per-call with -e.%s\n", cDim, cReset)
-	fmt.Printf("%sobserving a server (status/metrics/load) lives under `qwentize server`.%s\n", cDim, cReset)
+	fmt.Printf("\ncommon flags: %s  %s  %s  %s  %s\n",
+		term.Cyan.S("-e <endpoint|url>"), term.Cyan.S("-m <model>"),
+		term.Cyan.S("-s <system>"), term.Cyan.S("--temp"), term.Cyan.S("--max"))
+	fmt.Printf("%s\n", term.InkFaint.S("pick a server once with `talk use <name>`, or per-call with -e."))
+	fmt.Printf("%s\n", term.InkFaint.S("observing a server (status/metrics/load) lives under `qwentize server`."))
 }
 
 // --- shared connection flags ---
@@ -205,7 +208,7 @@ func talkAsk(cfg Config, args []string) error {
 	msgs := buildMessages(*cf.system, prompt)
 	req := chatReq{Model: *cf.model, Messages: msgs, Temperature: *cf.temp, MaxTokens: *cf.max}
 
-	fmt.Printf("%s%s%s %s│%s %s\n", cDim, "ask → "+name, cReset, cCyan, cReset, dim(base))
+	fmt.Printf("%s %s %s\n", term.InkFaint.S("ask → ")+term.Cyan.S(name), term.Cyan.S("│"), term.InkFaint.S(base))
 	if !*cf.stream {
 		ans, err := blockingChat(base, *cf.key, req)
 		if err != nil {
@@ -244,19 +247,20 @@ func talkChat(cfg Config, args []string) error {
 		history = append(history, chatMsg{"system", *cf.system})
 	}
 
-	section("chat — " + name)
-	kv("endpoint", base)
+	term.Section("chat — " + name)
+	term.KV("endpoint", term.Cyan.S(base))
 	if *cf.model != "" {
-		kv("model", *cf.model)
+		term.KV("model", term.Cyan.S(*cf.model))
 	}
 	if *cf.system != "" {
-		kv("system", trunc(*cf.system, 48))
+		term.KV("system", term.Italic(trunc(*cf.system, 48)))
 	}
-	info(dim("/help for commands, /exit (or Ctrl-D) to quit"))
+	term.Info(term.InkFaint.S("/help for commands, /exit (or Ctrl-D) to quit"))
 
 	in := bufio.NewReader(os.Stdin)
 	for {
-		fmt.Printf("\n%syou%s%s ", cBold+cCyan, cReset, dim(" ›"))
+		// gold honeycomb caret: ⬢ you ›
+		fmt.Printf("\n%s %s %s ", term.Hex(), term.Bold(term.Gold.S("you")), term.InkFaint.S("›"))
 		line, err := in.ReadString('\n')
 		if err == io.EOF {
 			fmt.Println()
@@ -272,7 +276,7 @@ func talkChat(cfg Config, args []string) error {
 		if strings.HasPrefix(line, "/") {
 			quit, herr := chatSlash(cfg, line, &history, &name, &base, cf.model)
 			if herr != nil {
-				warnMark(herr.Error())
+				term.Warn(herr.Error())
 			}
 			if quit {
 				return nil
@@ -282,11 +286,16 @@ func talkChat(cfg Config, args []string) error {
 
 		history = append(history, chatMsg{"user", line})
 		req := chatReq{Model: *cf.model, Messages: history, Temperature: *cf.temp, MaxTokens: *cf.max}
-		fmt.Printf("%sqwen%s%s ", cBold+cYel, cReset, dim(" ›"))
+		// assistant label in cyan; streamed tokens stay default Ink.
+		label := "qwen"
+		if *cf.model != "" {
+			label = *cf.model
+		}
+		fmt.Printf("%s %s %s ", term.Hex(), term.Bold(term.Cyan.S(label)), term.InkFaint.S("›"))
 		ans, err := streamChat(base, *cf.key, req, func(t string) { fmt.Print(t) })
 		fmt.Println()
 		if err != nil {
-			failMark(err.Error())
+			term.Fail(err.Error())
 			history = history[:len(history)-1] // drop the unanswered user turn
 			continue
 		}
@@ -302,8 +311,18 @@ func chatSlash(cfg Config, line string, history *[]chatMsg, name, base *string, 
 	case "/exit", "/quit", "/q":
 		return true, nil
 	case "/help", "/?":
-		fmt.Printf("  %s/reset%s clear history   %s/system <text>%s set system   %s/model <name>%s set model\n", cBold, cReset, cBold, cReset, cBold, cReset)
-		fmt.Printf("  %s/endpoint <name>%s switch server   %s/save [file]%s dump transcript   %s/exit%s quit\n", cBold, cReset, cBold, cReset, cBold, cReset)
+		cmds := func(pairs ...[2]string) string {
+			var b strings.Builder
+			for i, p := range pairs {
+				if i > 0 {
+					b.WriteString(term.InkFaint.S("   "))
+				}
+				b.WriteString(term.Bold(term.Gold.S(p[0])) + " " + term.InkFaint.S(p[1]))
+			}
+			return b.String()
+		}
+		fmt.Printf("  %s\n", cmds([2]string{"/reset", "clear history"}, [2]string{"/system <text>", "set system"}, [2]string{"/model <name>", "set model"}))
+		fmt.Printf("  %s\n", cmds([2]string{"/endpoint <name>", "switch server"}, [2]string{"/save [file]", "dump transcript"}, [2]string{"/exit", "quit"}))
 	case "/reset":
 		var sys []chatMsg
 		for _, m := range *history {
@@ -312,7 +331,7 @@ func chatSlash(cfg Config, line string, history *[]chatMsg, name, base *string, 
 			}
 		}
 		*history = sys
-		okMark("history cleared")
+		term.Ok("history cleared")
 	case "/system":
 		var rest []chatMsg
 		for _, m := range *history {
@@ -322,21 +341,21 @@ func chatSlash(cfg Config, line string, history *[]chatMsg, name, base *string, 
 		}
 		if arg != "" {
 			rest = append([]chatMsg{{"system", arg}}, rest...)
-			okMark("system prompt set")
+			term.Ok("system prompt set")
 		} else {
-			okMark("system prompt cleared")
+			term.Ok("system prompt cleared")
 		}
 		*history = rest
 	case "/model":
 		*model = arg
-		okMark("model → " + arg)
+		term.Ok("model → " + term.Cyan.S(arg))
 	case "/endpoint":
 		n, b, err := cfg.endpoint(arg)
 		if err != nil {
 			return false, err
 		}
 		*name, *base = n, b
-		okMark("endpoint → " + n + " (" + b + ")")
+		term.Ok("endpoint → " + term.Cyan.S(n) + " " + term.InkFaint.S("("+b+")"))
 	case "/save":
 		path := arg
 		if path == "" {
@@ -345,7 +364,7 @@ func chatSlash(cfg Config, line string, history *[]chatMsg, name, base *string, 
 		if err := saveTranscript(path, *history); err != nil {
 			return false, err
 		}
-		okMark("saved → " + path)
+		term.Ok("saved → " + term.Cyan.S(path))
 	default:
 		return false, fmt.Errorf("unknown command %q — /help for the list", cmd)
 	}
@@ -392,7 +411,7 @@ func talkComplete(cfg Config, args []string) error {
 		"temperature": *cf.temp,
 		"stream":      true,
 	}
-	fmt.Printf("%s%s%s %s│%s %s\n", cDim, "complete → "+name, cReset, cCyan, cReset, dim(base))
+	fmt.Printf("%s %s %s\n", term.InkFaint.S("complete → ")+term.Cyan.S(name), term.Cyan.S("│"), term.InkFaint.S(base))
 
 	var tps float64
 	err = postStream(base, "/completion", *cf.key, body, func(payload []byte) bool {
@@ -414,7 +433,7 @@ func talkComplete(cfg Config, args []string) error {
 	})
 	fmt.Println()
 	if tps > 0 {
-		info(dim(fmt.Sprintf("%.1f tok/s", tps)))
+		term.Info(term.Gold.S(fmt.Sprintf("%.1f", tps)) + term.InkFaint.S(" tok/s"))
 	}
 	return err
 }
@@ -438,14 +457,17 @@ func talkModels(cfg Config, args []string) error {
 	if err := getJSON(base, "/v1/models", *key, &out); err != nil {
 		return err
 	}
-	section("models on " + name)
+	term.Section("models on " + name)
 	if len(out.Data) == 0 {
-		info(dim("(none reported)"))
+		term.Info(term.InkFaint.S("(none reported)"))
 		return nil
 	}
+	// the endpoint answered, so every listed model is served & up.
+	tbl := term.NewTable("model", "url", "status")
 	for _, m := range out.Data {
-		okMark(m.ID)
+		tbl.Row(term.Cyan.S(m.ID), term.InkFaint.S(base), term.Jade.S("● up"))
 	}
+	fmt.Print(tbl.Render())
 	return nil
 }
 
@@ -458,25 +480,28 @@ func talkHealth(cfg Config, args []string) error {
 	if err != nil {
 		return err
 	}
-	section("health — " + name)
-	kv("endpoint", base)
+	term.Section("health — " + name)
+	term.KV("endpoint", term.Cyan.S(base))
 	var h struct {
 		Status string `json:"status"`
 	}
 	if err := getJSON(base, "/health", *key, &h); err != nil {
-		failMark("unreachable: " + err.Error())
+		// loss ○ down
+		term.KV("status", term.Loss.S("○ down"))
+		term.Fail("unreachable: " + err.Error())
 		return nil
 	}
 	if h.Status == "" {
 		h.Status = "ok"
 	}
-	okMark("status: " + h.Status)
+	// jade ● up
+	term.KV("status", term.Jade.S("● up")+term.InkFaint.S(" ("+h.Status+")"))
 
 	var p struct {
 		Model string `json:"model_path"`
 	}
 	if getJSON(base, "/props", *key, &p) == nil && p.Model != "" {
-		kv("model", filepath.Base(p.Model))
+		term.KV("model", term.Cyan.S(filepath.Base(p.Model)))
 	}
 	return nil
 }
@@ -484,26 +509,24 @@ func talkHealth(cfg Config, args []string) error {
 // --- endpoint management ---
 
 func talkEndpoints(cfg Config, args []string) error {
-	section("endpoints")
+	term.Section("endpoints")
 	names := cfg.endpointNames()
 	if len(names) == 0 {
-		info(dim("(none — add one with `qwentize talk add <name> <url>`)"))
+		term.Info(term.InkFaint.S("(none — add one with `qwentize talk add <name> <url>`)"))
 		return nil
 	}
-	w := 0
+	// name | url | status — ★ marks the default (no health probe; that's `talk health`).
+	tbl := term.NewTable("name", "url", "")
 	for _, n := range names {
-		if len(n) > w {
-			w = len(n)
-		}
-	}
-	for _, n := range names {
-		mark, tag := "  ", ""
+		label := term.Bold(n)
+		tag := ""
 		if n == cfg.DefaultEndpoint {
-			mark = cYel + "★ " + cReset
-			tag = dim("  (default)")
+			label = term.Gold.S("★ ") + term.Bold(term.Gold.S(n))
+			tag = term.Jade.S("default")
 		}
-		fmt.Printf("%s%s%-*s%s %s│%s %s%s\n", mark, cBold, w, n, cReset, cCyan, cReset, cfg.Endpoints[n], tag)
+		tbl.Row(label, term.Cyan.S(cfg.Endpoints[n]), tag)
 	}
+	fmt.Print(tbl.Render())
 	return nil
 }
 
@@ -519,7 +542,7 @@ func talkUse(cfg Config, args []string) error {
 	if err := cfg.save(); err != nil {
 		return err
 	}
-	okMark("default endpoint → " + name + " (" + cfg.Endpoints[name] + ")")
+	term.Ok("default endpoint → " + term.Cyan.S(name) + " " + term.InkFaint.S("("+cfg.Endpoints[name]+")"))
 	return nil
 }
 
@@ -543,7 +566,7 @@ func talkAdd(cfg Config, args []string) error {
 	if existed {
 		verb = "updated"
 	}
-	okMark(fmt.Sprintf("%s endpoint %s → %s", verb, name, url))
+	term.Ok(fmt.Sprintf("%s endpoint %s → %s", verb, term.Bold(name), term.Cyan.S(url)))
 	return nil
 }
 
@@ -565,9 +588,9 @@ func talkRm(cfg Config, args []string) error {
 	if err := cfg.save(); err != nil {
 		return err
 	}
-	okMark("removed endpoint " + name)
+	term.Ok("removed endpoint " + term.Bold(name))
 	if cfg.DefaultEndpoint != "" {
-		info(dim("default is now " + cfg.DefaultEndpoint))
+		term.Info(term.InkFaint.S("default is now ") + term.Cyan.S(cfg.DefaultEndpoint))
 	}
 	return nil
 }

@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // stateDir is qwentize's local state (~/.qwentize): venv, metrics, etc.
@@ -16,36 +18,43 @@ func stateDir() string {
 	return d
 }
 
-// ANSI helpers (no deps).
-const (
-	cReset = "\033[0m"
-	cBold  = "\033[1m"
-	cDim   = "\033[2m"
-	cRed   = "\033[31m"
-	cGreen = "\033[32m"
-	cYel   = "\033[33m"
-	cCyan  = "\033[36m"
+// ANSI helpers (no deps) — sourced from internal/term so the whole app
+// re-themes through the Aurum palette. Raw SGR-open / reset strings (empty
+// when styling is disabled) for the lots of peer code that concats them in
+// fmt.Printf("%s…%s", cYel, cReset). Set in init() after term detection.
+var (
+	cReset string
+	cBold  string
+	cDim   string
+	cRed   string
+	cGreen string
+	cYel   string
+	cCyan  string
 )
 
-func section(s string) {
-	fmt.Printf("\n%s────────────────────────────────────────────────────────%s\n", cDim, cReset)
-	fmt.Printf("%s»%s %s%s%s\n", cYel, cReset, cBold+cCyan, s, cReset)
-}
-func okMark(s string)     { fmt.Printf("  %s✓%s %s\n", cGreen, cReset, s) }
-func failMark(s string)   { fmt.Printf("  %s✗%s %s\n", cRed, cReset, s) }
-func warnMark(s string)   { fmt.Printf("  %s!%s %s\n", cYel, cReset, s) }
-func info(s string)       { fmt.Printf("  %s\n", s) }
-func dim(s string) string { return cDim + s + cReset }
-
-// step prints a "[n/total] → action…" progress line.
-func step(n, total int, action string) {
-	fmt.Printf("%s[%s%d%s/%d]%s %s→%s %s…\n", cYel, cBold, n, cReset+cYel, total, cReset, cCyan, cReset, action)
+func init() {
+	cReset = term.Reset
+	cBold = term.SeqBold()
+	cDim = term.SeqDim()
+	cRed = term.Loss.Seq()
+	cGreen = term.Jade.Seq()
+	cYel = term.Gold.Seq()
+	cCyan = term.Cyan.Seq()
 }
 
-// kv prints an aligned "label │ value" row.
-func kv(label, value string) {
-	fmt.Printf("  %s%-13s%s %s│%s %s\n", cDim, label, cReset, cCyan, cReset, value)
-}
+// text primitives forward to internal/term.
+func section(s string)                 { term.Section(s) }
+func okMark(s string)                  { term.Ok(s) }
+func failMark(s string)                { term.Fail(s) }
+func warnMark(s string)                { term.Warn(s) }
+func info(s string)                    { term.Info(s) }
+func dim(s string) string              { return term.Dim(s) }
+func step(n, total int, action string) { term.Step(n, total, action) }
+func kv(label, value string)           { term.KV(label, value) }
+
+// pad left-justifies s to width w in plain text, so callers can style after
+// padding — ANSI escapes have zero display width and would break alignment.
+func pad(s string, w int) string { return fmt.Sprintf("%-*s", w, s) }
 
 func die(format string, a ...any) {
 	fmt.Fprintf(os.Stderr, "%serror:%s "+format+"\n", append([]any{cRed, cReset}, a...)...)

@@ -4,6 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"strings"
+
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // resolveHost maps "alias:path" or "alias" to an ssh/rsync target using
@@ -32,7 +34,10 @@ func cmdTransfer(cfg Config, args []string) error {
 	}
 	src := cfg.resolveHost(fs.Arg(0))
 	dst := cfg.resolveHost(fs.Arg(1))
-	section(fmt.Sprintf("transfer %s → %s", src, dst))
+	term.Section("transfer")
+	term.KV("from", term.Cyan.S(src))
+	term.KV("to", term.Cyan.S(dst))
+	fmt.Println()
 	return run(nil, "rsync", "-aHP", "--inplace", src, dst)
 }
 
@@ -68,16 +73,16 @@ func cmdTrain(cfg Config, args []string) error {
 		env = "PYTORCH_ENABLE_MPS_FALLBACK=1 "
 	}
 
-	section("MTP head training plan")
-	kv("base", *base)
-	kv("heads", fmt.Sprintf("%d", *heads))
-	kv("tokens", fmt.Sprintf("%d", *tokens))
-	kv("device", dev+"  ("+hw+")")
+	term.Section("MTP head training plan")
+	term.KV("base", term.Cyan.S(*base))
+	term.KV("heads", fmt.Sprintf("%d", *heads))
+	term.KV("tokens", fmt.Sprintf("%d", *tokens))
+	term.KV("device", term.Gold.S(dev)+"  "+term.Dim("("+hw+")"))
 	if *textOnly || strings.Contains(*base, "3.6") {
-		kv("vision", cYel+"off"+cReset+" — text-only LLM tap")
+		term.KV("vision", term.Gold.S("off")+" — text-only LLM tap")
 	}
 	if strings.Contains(*base, "3.6") {
-		warnMark("3.6 ships no mtp.* head → no warm-start; tap model.language_model.layers, train from scratch")
+		term.Warn("3.6 ships no mtp.* head → no warm-start; tap model.language_model.layers, train from scratch")
 	}
 
 	flags := fmt.Sprintf("--num-heads %d --device %s", *heads, dev)
@@ -98,12 +103,13 @@ func cmdTrain(cfg Config, args []string) error {
 	}
 
 	if *host == "" || !*go_ {
-		section("remote commands — target: " + hw)
+		term.Section("remote commands — target: " + term.Cyan.S(hw))
 		for _, s := range steps {
-			fmt.Printf("  %s\n", s)
+			fmt.Printf("  %s\n", term.Dim(s))
 		}
 		if !*go_ {
-			info(dim("\nre-run with --host <alias> --go to execute over ssh (e.g. --host mac for the M4)."))
+			fmt.Println()
+			term.Info(term.Dim("re-run with --host <alias> --go to execute over ssh (e.g. --host mac for the M4)."))
 		} else {
 			return fmt.Errorf("--go requires --host")
 		}
@@ -114,12 +120,12 @@ func cmdTrain(cfg Config, args []string) error {
 	if !ok {
 		return fmt.Errorf("host alias %q not in config.hosts", *host)
 	}
-	for _, s := range steps {
-		section("ssh " + target)
+	for i, s := range steps {
+		term.Step(i+1, len(steps), "ssh "+term.Cyan.S(target))
 		if err := run(nil, "ssh", target, s); err != nil {
 			return fmt.Errorf("remote step failed: %w", err)
 		}
 	}
-	okMark("training finished — pull the checkpoint with `qwentize transfer " + *host + ":~/checkpoints/mtp/ <local>`")
+	term.Ok(term.Jade.S("training finished") + " — pull the checkpoint with `qwentize transfer " + term.Cyan.S(*host+":~/checkpoints/mtp/") + " <local>`")
 	return nil
 }

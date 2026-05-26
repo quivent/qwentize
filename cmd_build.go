@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/quivent/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // cmdPatch applies the MTP patch series onto the fork's base branch and builds
@@ -28,12 +29,23 @@ func cmdPatch(cfg Config, args []string) error {
 		return fmt.Errorf("fork not found at %s — clone quivent/llama.cpp there first", cfg.Fork)
 	}
 
+	// total stages for the numbered flow: apply (unless build-only) + configure + build.
+	total := 3
+	if *buildOnly {
+		total = 2
+	}
+	if *noBuild {
+		total = 1
+	}
+	n := 0
+
 	if !*buildOnly {
 		patches, err := patchList(cfg.Patches)
 		if err != nil {
 			return err
 		}
-		section(fmt.Sprintf("apply %d patches onto %s", len(patches), *base))
+		n++
+		term.Step(n, total, fmt.Sprintf("apply %d patches onto %s", len(patches), term.Cyan.S(*base)))
 		_ = run(nil, "git", "-C", cfg.Fork, "am", "--abort") // best-effort clean state
 		if err := run(nil, "git", "-C", cfg.Fork, "checkout", "-B", *branch, *base); err != nil {
 			return fmt.Errorf("checkout base failed (fetch origin first?): %w", err)
@@ -41,22 +53,27 @@ func cmdPatch(cfg Config, args []string) error {
 		amArgs := append([]string{"-C", cfg.Fork, "am", "--3way"}, patches...)
 		if err := run(nil, "git", amArgs...); err != nil {
 			cur, _ := capture("git", "-C", cfg.Fork, "am", "--show-current-patch=subject")
-			failMark("git am stopped at: " + cur)
-			info(dim("resolve the conflict, then: git -C " + cfg.Fork + " am --continue"))
-			info(dim("or skip a WIP patch:    git -C " + cfg.Fork + " am --skip"))
+			term.Fail("git am stopped at: " + cur)
+			term.Info(term.Dim("resolve the conflict, then: git -C " + cfg.Fork + " am --continue"))
+			term.Info(term.Dim("or skip a WIP patch:    git -C " + cfg.Fork + " am --skip"))
 			return fmt.Errorf("patch series did not apply cleanly")
 		}
-		okMark("all patches applied")
+		term.Ok("all patches applied")
 	}
 
 	if *noBuild {
 		return nil
 	}
-	section("build llama-mtp-speculative (CUDA)")
 	buildDir := filepath.Join(cfg.Fork, "build")
+	n++
+	term.Step(n, total, "configure cmake "+term.Badge("CUDA", term.Jade))
 	if err := run(nil, "cmake", "-S", cfg.Fork, "-B", buildDir, "-DGGML_CUDA=ON", "-DCMAKE_BUILD_TYPE=Release"); err != nil {
 		return fmt.Errorf("cmake configure failed: %w", err)
 	}
+	term.Ok("configured")
+
+	n++
+	term.Step(n, total, "build "+term.Gold.S("llama-mtp-speculative"))
 	buildArgs := []string{"--build", buildDir, "--target", "llama-mtp-speculative", "--config", "Release"}
 	if *jobs > 0 {
 		buildArgs = append(buildArgs, "-j", fmt.Sprint(*jobs))
@@ -66,7 +83,7 @@ func cmdPatch(cfg Config, args []string) error {
 	if err := run(nil, "cmake", buildArgs...); err != nil {
 		return fmt.Errorf("build failed: %w", err)
 	}
-	okMark("built " + cfg.buildBin("llama-mtp-speculative"))
+	term.Ok(term.Jade.S("built ") + cfg.buildBin("llama-mtp-speculative"))
 	return nil
 }
 
@@ -94,16 +111,23 @@ func cmdConvert(cfg Config, args []string) error {
 		f16 = filepath.Join(cfg.Models, filepath.Base(strings.TrimRight(hf, "/"))+"-f16.gguf")
 	}
 
-	section("convert " + hf + " → " + f16)
-	info(dim("text LLM only; for a VLM base the vision tower is a separate mmproj (skipped)"))
+	// stages: convert (+ quantize) then verify the head survived.
+	total := 2
+	if *quant != "" {
+		total = 3
+	}
+
+	term.Step(1, total, "convert "+term.Cyan.S(filepath.Base(hf))+" → fp16 GGUF")
+	term.Info(term.Dim("text LLM only; for a VLM base the vision tower is a separate mmproj (skipped)"))
 	if err := run(nil, "python3", *py, hf, "--outfile", f16, "--outtype", "f16"); err != nil {
 		return fmt.Errorf("conversion failed: %w", err)
 	}
+	term.Ok("wrote " + term.Cyan.S(f16))
 
 	final := f16
 	if *quant != "" {
 		q := strings.TrimSuffix(f16, "-f16.gguf") + "-" + *quant + ".gguf"
-		section("quantize → " + *quant)
+		term.Step(2, total, "quantize → "+term.Gold.S(*quant))
 		lq := cfg.buildBin("llama-quantize")
 		if !exists(lq) {
 			lq = filepath.Join(cfg.LlamaCpp, "build", "bin", "llama-quantize")
@@ -111,18 +135,19 @@ func cmdConvert(cfg Config, args []string) error {
 		if err := run(nil, lq, f16, q, *quant); err != nil {
 			return fmt.Errorf("quantize failed: %w", err)
 		}
+		term.Ok("wrote " + term.Cyan.S(q))
 		final = q
 	}
 
+	term.Step(total, total, "verify MTP head")
 	if g, err := gguf.Open(final); err == nil {
 		has, why := g.MTPHead()
-		fmt.Println()
 		if has {
-			okMark(fmt.Sprintf("%s has the MTP head (%s) — ready for llama-mtp-speculative", filepath.Base(final), why))
+			term.Ok(fmt.Sprintf("%s has the MTP head (%s) — ready for %s", filepath.Base(final), why, term.Gold.S("llama-mtp-speculative")))
 		} else {
-			warnMark(fmt.Sprintf("%s is HEAD-LESS (%s)", filepath.Base(final), why))
-			info(dim("the source weights had no mtp.* tensors, or the converter stripped them."))
-			info(dim("use the patched qwen-mtp-tensors converter on fp16 weights that carry mtp.*"))
+			term.Warn(fmt.Sprintf("%s is HEAD-LESS (%s)", filepath.Base(final), why))
+			term.Info(term.Dim("the source weights had no mtp.* tensors, or the converter stripped them."))
+			term.Info(term.Dim("use the patched qwen-mtp-tensors converter on fp16 weights that carry mtp.*"))
 		}
 	}
 	return nil

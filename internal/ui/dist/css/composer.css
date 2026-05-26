@@ -1,0 +1,389 @@
+/* composer.css — the chat composer (agent 8). Premium glassy input bar.
+ * All selectors scoped under .c-composer. Tokens only; motion gated. */
+
+.c-composer {
+  position: relative;
+  width: 100%;
+}
+
+/* ── the bar ── */
+.c-composer__bar {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-lg);
+  /* .glass supplies background + blur + 1px hairline border */
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+/* gold hairline brightens on focus-within, with a soft glow */
+.c-composer__bar:focus-within {
+  border-color: var(--gold-deep);
+  box-shadow: var(--shadow-card), var(--glow-gold);
+}
+
+/* ── field column ── */
+.c-composer__field-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.c-composer__input {
+  display: block;
+  width: 100%;
+  resize: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink-bright);
+  font-family: var(--font-ui);
+  font-size: var(--t-base);
+  line-height: 1.5;
+  padding: var(--sp-2) 0;
+  max-height: calc(1.5em * 8 + var(--sp-4));
+  overflow-y: hidden;
+}
+.c-composer__input::placeholder {
+  color: var(--ink-faint);
+}
+.c-composer__input:focus-visible {
+  outline: none;
+}
+
+/* ── actions cluster ── */
+.c-composer__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: 0 0 auto;
+  padding-bottom: 2px;
+}
+
+.c-composer__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    background var(--dur-fast) var(--ease-out);
+}
+.c-composer__icon-btn:hover:not(:disabled) {
+  color: var(--gold-bright);
+  border-color: var(--gold-ember);
+  background: rgba(217, 180, 90, 0.07);
+}
+.c-composer__icon-btn:disabled {
+  color: var(--ink-faint);
+  cursor: not-allowed;
+}
+.c-composer__gear[aria-expanded="true"] {
+  color: var(--gold-bright);
+  border-color: var(--gold-ember);
+  background: rgba(217, 180, 90, 0.10);
+}
+
+/* ── readout (chars + rough tokens) ── */
+.c-composer__readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 var(--sp-1);
+  font-size: var(--t-xs);
+  font-family: var(--font-mono);
+  color: var(--ink-faint);
+  letter-spacing: 0.02em;
+  user-select: none;
+  white-space: nowrap;
+}
+.c-composer__count-tokens {
+  color: var(--gold-deep);
+}
+.c-composer__count-sep {
+  opacity: 0.5;
+}
+.c-composer__count-unit {
+  text-transform: uppercase;
+  font-size: 0.625rem;
+  letter-spacing: 0.06em;
+}
+
+/* ── send / stop button ── */
+.c-composer__send {
+  min-width: 92px;
+  height: 38px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-md);
+  transition:
+    background var(--dur) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.c-composer__send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: saturate(0.5);
+}
+.c-composer__send-label {
+  font-weight: 600;
+}
+/* morphed Stop state — crimson, leaves the gold gradient */
+.c-composer__send--stop {
+  background: linear-gradient(135deg, var(--loss) 0%, var(--loss-deep) 100%);
+  color: var(--ink-bright);
+}
+.c-composer__send--stop:hover {
+  box-shadow: 0 0 20px rgba(255, 92, 92, 0.32);
+}
+
+/* ── attachment tooltip ── */
+.c-composer__tip-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding-bottom: 2px;
+}
+.c-composer__tip {
+  position: absolute;
+  bottom: calc(100% + var(--sp-2));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--bg-raised);
+  border: 1px solid var(--hairline);
+  color: var(--ink-muted);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+  box-shadow: var(--shadow-pop);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    visibility var(--dur-fast) var(--ease-out);
+}
+.c-composer__tip-wrap:hover .c-composer__tip,
+.c-composer__attach:focus-visible + .c-composer__tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* ── slash-command typeahead ── */
+.c-composer__slash {
+  position: absolute;
+  bottom: calc(100% + var(--sp-2));
+  left: 0;
+  right: 0;
+  z-index: var(--z-palette);
+  background: var(--glass-strong);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+}
+.c-composer__slash-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-1);
+  max-height: 280px;
+  overflow-y: auto;
+}
+.c-composer__slash-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.c-composer__slash-item.is-active {
+  background: var(--grad-aurum-soft);
+}
+.c-composer__slash-name {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  color: var(--gold-bright);
+  flex: 0 0 auto;
+}
+.c-composer__slash-desc {
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+  flex: 1 1 auto;
+}
+
+/* ── params popover ── */
+.c-composer__params {
+  position: absolute;
+  bottom: calc(100% + var(--sp-2));
+  right: 0;
+  z-index: var(--z-overlay);
+  width: 320px;
+  max-width: calc(100vw - var(--sp-6));
+  padding: var(--sp-4);
+  background: var(--glass-strong);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop);
+}
+.c-composer__params-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--sp-3);
+}
+.c-composer__params-title {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  color: var(--ink-bright);
+  letter-spacing: -0.01em;
+}
+
+.c-composer__field {
+  display: block;
+  margin-bottom: var(--sp-4);
+}
+.c-composer__field:last-child {
+  margin-bottom: 0;
+}
+.c-composer__field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--sp-2);
+}
+.c-composer__field-label {
+  font-size: var(--t-sm);
+  color: var(--ink);
+  font-weight: 500;
+}
+.c-composer__field-val {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  color: var(--gold-bright);
+}
+
+/* slider */
+.c-composer__slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--hairline);
+  outline: none;
+}
+.c-composer__slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-pill);
+  background: var(--grad-aurum);
+  border: none;
+  box-shadow: var(--glow-gold);
+  cursor: pointer;
+}
+.c-composer__slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--gold);
+  box-shadow: var(--glow-gold);
+  cursor: pointer;
+}
+.c-composer__slider::-moz-range-track {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--hairline);
+}
+
+/* number input */
+.c-composer__number {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  color: var(--ink-bright);
+  font-size: var(--t-sm);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.c-composer__number:focus {
+  border-color: var(--gold-deep);
+}
+
+/* system prompt editor */
+.c-composer__sys {
+  width: 100%;
+  resize: vertical;
+  min-height: 72px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.c-composer__sys::placeholder {
+  color: var(--ink-faint);
+}
+.c-composer__sys:focus {
+  border-color: var(--gold-deep);
+  outline: none;
+}
+
+/* ── motion: subtle entrance for the bar, gated ── */
+@media (prefers-reduced-motion: no-preference) {
+  .c-composer__slash,
+  .c-composer__params {
+    animation: c-composer-pop var(--dur) var(--ease-out) both;
+  }
+  @keyframes c-composer-pop {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  .c-composer__send {
+    transition:
+      background var(--dur) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out),
+      color var(--dur) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+}
+
+/* responsive: hide the verbose Send label on narrow widths, keep icon */
+@media (max-width: 560px) {
+  .c-composer__send {
+    min-width: 44px;
+    padding: 0 var(--sp-3);
+  }
+  .c-composer__send-label {
+    display: none;
+  }
+  .c-composer__readout {
+    display: none;
+  }
+}

@@ -1,0 +1,124 @@
+/* motion.css — Aurum motion/micro-interaction utilities (agent 5).
+ *
+ * Calm, expensive motion. Everything is scoped under .fx-* utility classes,
+ * uses design tokens only, and is gated behind prefers-reduced-motion so the
+ * UI is fully beautiful at rest. The JS layer (core/motion.js) adds these
+ * classes and also honors prefersMotion() — these rules are the CSS half.
+ *
+ * Utilities:
+ *   .fx-shimmer   slow molten-gold light-sweep across an element (treasure)
+ *   .fx-rise      one-shot ascent reveal (gold ascends) — CSS-only counterpart
+ *   .fx-lift      hover-lift helper (raises + warms on hover, settles on leave)
+ *   .fx-token     the gold mote used by motion.flyToken() (positioned by JS)
+ */
+
+/* ── Shimmer ───────────────────────────────────────────────────────────────
+ * A diagonal band of gold light drifts slowly across the element. We paint it
+ * with an ::after overlay so the element's own content/background is untouched;
+ * the overlay is clipped to the element and ignores pointer events. */
+.fx-shimmer {
+  position: relative;
+  isolation: isolate;
+}
+.fx-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(246, 223, 154, 0.16) 47%,
+    rgba(246, 223, 154, 0.42) 50%,
+    rgba(246, 223, 154, 0.16) 53%,
+    transparent 62%
+  );
+  background-size: 280% 100%;
+  background-repeat: no-repeat;
+  background-position: 130% 0;
+  /* clip the sweep to the element's painted box so corners stay clean */
+  -webkit-mask-image: linear-gradient(#000, #000);
+  mask-image: linear-gradient(#000, #000);
+  mix-blend-mode: screen;
+}
+
+/* ── Rise (CSS-only one-shot reveal) ─────────────────────────────────────────
+ * For markup that wants an entrance without scripting. The JS rise() is the
+ * preferred path; this matches its feel for declarative use. At rest (motion
+ * off) the element is simply shown. */
+.fx-rise {
+  opacity: 1;
+}
+
+/* ── Lift (hover) ────────────────────────────────────────────────────────────
+ * A restrained raise + warm gold glow on hover/focus. With motion off there is
+ * no transition and no transform — the element just sits, calm. */
+.fx-lift {
+  transition: none;
+}
+
+/* ── Token mote (motion.flyToken) ────────────────────────────────────────────
+ * A tiny radial gold spark. Position + flight are driven entirely by JS; this
+ * only defines its look. Tone variants tint the glow. */
+.fx-token {
+  border-radius: var(--r-pill);
+  background: radial-gradient(
+    circle at 40% 35%,
+    var(--gold-bright) 0%,
+    var(--gold) 45%,
+    var(--gold-deep) 100%
+  );
+  box-shadow: var(--glow-gold);
+}
+.fx-token--jade {
+  background: radial-gradient(circle at 40% 35%, #b9f6cf 0%, var(--jade) 45%, var(--jade-deep) 100%);
+  box-shadow: var(--glow-jade);
+}
+.fx-token--cyan {
+  background: radial-gradient(circle at 40% 35%, #b3f5ee 0%, var(--cyan) 45%, var(--cyan-deep) 100%);
+  box-shadow: var(--glow-cyan);
+}
+.fx-token--loss {
+  background: radial-gradient(circle at 40% 35%, #ffb4b4 0%, var(--loss) 45%, var(--loss-deep) 100%);
+  box-shadow: 0 0 20px rgba(255, 92, 92, 0.4);
+}
+
+/* ── Motion ON: only animate when the user has not requested reduced motion ──
+ * Per DESIGN_SYSTEM.md §3, all animation lives inside this query so motion-off
+ * users get the calm still presentation with zero movement. */
+@media (prefers-reduced-motion: no-preference) {
+  .fx-shimmer::after {
+    /* slow + spaced so it reads as an occasional catch of light, never a strobe */
+    animation: fx-shimmer-sweep 2400ms var(--ease-out) infinite;
+  }
+
+  .fx-rise {
+    animation: fx-rise-in var(--dur-slow) var(--ease-out) both;
+  }
+
+  .fx-lift {
+    transition:
+      transform var(--dur) var(--ease-out),
+      box-shadow var(--dur) var(--ease-out),
+      border-color var(--dur) var(--ease-out);
+  }
+  .fx-lift:hover,
+  .fx-lift:focus-visible {
+    transform: translateY(-2px);
+    box-shadow: var(--glow-gold);
+  }
+}
+
+@keyframes fx-shimmer-sweep {
+  0% { background-position: 130% 0; }
+  /* the sweep crosses, then rests off-screen for most of the cycle */
+  55% { background-position: -130% 0; }
+  100% { background-position: -130% 0; }
+}
+
+@keyframes fx-rise-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}

@@ -1,0 +1,105 @@
+/* crest.css — heraldic identity + icon system (agent 3).
+ * Scoped under .icon / .fx-crest / .fx-wordmark. Tokens only; no hardcoded hex.
+ * Any motion is gated behind prefers-reduced-motion. */
+
+/* ── Icons ────────────────────────────────────────────────────────────────
+ * dom.js icon() stamps every glyph with .icon. These are the global defaults:
+ * inherit currentColor, sit on the text baseline, never shrink in flex rows. */
+.icon {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.18em;
+  flex: 0 0 auto;
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+/* When sized explicitly via icon(id,{size}) the svg carries width/height attrs;
+ * keep them authoritative by letting em-sizing apply only when unset. */
+.icon[width] {
+  width: auto;
+  height: auto;
+}
+
+/* ── Crest ────────────────────────────────────────────────────────────────── */
+.fx-crest {
+  display: inline-block;
+  vertical-align: middle;
+  line-height: 0;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
+}
+
+.fx-crest-shimmer {
+  /* defaults to invisible; only animated when motion is allowed (below). */
+  opacity: 0;
+}
+
+/* ── Wordmark ───────────────────────────────────────────────────────────────
+ * Display serif, tracked tight, filled with the molten-gold gradient via
+ * background-clip:text. Falls back to solid --gold where clip is unsupported. */
+.fx-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2, 8px);
+  line-height: 1;
+  user-select: none;
+}
+
+.fx-wordmark-mark {
+  display: inline-block;
+  flex: 0 0 auto;
+}
+
+.fx-wordmark-text {
+  font-family: var(--font-display);
+  font-size: var(--wm-size, 28px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--gold);
+  background: var(--grad-aurum);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-size: 200% 100%;
+  background-position: 0% 50%;
+}
+
+/* Honor forced-colors / no background-clip: keep readable gold text. */
+@supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+  .fx-wordmark-text {
+    -webkit-text-fill-color: var(--gold);
+    color: var(--gold);
+  }
+}
+
+/* ── Motion (opt-in only) ──────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  /* Crest: a slow gold band sweeping across the seal, then a long rest. */
+  .fx-crest-shimmer {
+    animation: fx-crest-sweep 7s var(--ease-out, ease) infinite;
+    will-change: transform, opacity;
+  }
+  @keyframes fx-crest-sweep {
+    0% { transform: translateX(0); opacity: 0; }
+    6% { opacity: 0.16; }
+    16% { transform: translateX(60px); opacity: 0; }
+    100% { transform: translateX(60px); opacity: 0; }
+  }
+
+  /* Wordmark: a barely-there drift of the gradient highlight. */
+  .fx-wordmark-text {
+    animation: fx-wordmark-glow 9s ease-in-out infinite;
+    will-change: background-position;
+  }
+  @keyframes fx-wordmark-glow {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+}

@@ -3,11 +3,13 @@ package main
 import (
 	"flag"
 	"fmt"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
 
 	"github.com/quivent/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/term"
 )
 
 // cmdServe launches llama-server with the optimization flags that actually
@@ -51,7 +53,31 @@ func cmdServe(cfg Config, args []string) error {
 	if *slots {
 		cmd = append(cmd, "--slots")
 	}
-	section(fmt.Sprintf("serve %s on %s:%d", model, *host, *port))
+
+	// startup summary: the flags that matter, then a jade "listening on …".
+	url := fmt.Sprintf("http://%s:%d", *host, *port)
+	term.Section("serve " + filepath.Base(model))
+	term.KV("model", model)
+	term.KV("endpoint", term.Cyan.S(url))
+	feats := []string{"ngl " + strconv.Itoa(*ngl), "ctx " + strconv.Itoa(*ctx), "np " + strconv.Itoa(*np)}
+	if *fa {
+		feats = append(feats, "flash-attn")
+	}
+	if *kvq != "" {
+		feats = append(feats, "kv-quant "+*kvq)
+	}
+	term.KV("tuning", strings.Join(feats, term.InkFaint.S(" · ")))
+	var obs []string
+	if *metrics {
+		obs = append(obs, "/metrics")
+	}
+	if *slots {
+		obs = append(obs, "/slots")
+	}
+	if len(obs) > 0 {
+		term.KV("observe", strings.Join(obs, term.InkFaint.S(" · ")))
+	}
+	term.Ok("listening on " + term.Cyan.S(url) + term.InkFaint.S("  (Ctrl-C to stop)"))
 	return run(nil, cfg.serverBin(), cmd...)
 }
 
@@ -82,21 +108,59 @@ func cmdTune(cfg Config, args []string) error {
 	}
 
 	tokps := regexp.MustCompile(`([0-9]+\.[0-9]+)\s*(?:tokens per second|tok/s|t/s)`)
-	section("MTP chain sweep: " + model)
-	fmt.Printf("  %-7s %-8s %s\n", "KMAX", "THRESH", "tok/s")
+	term.Section("MTP chain sweep — " + filepath.Base(model))
+	term.KV("prompt", term.Italic(trunc(*prompt, 48)))
+	term.KV("gen", strconv.Itoa(*n)+" tok")
+
+	// run the full grid first, tracking the winner, then render one table so the
+	// fastest cell can be highlighted jade.
+	type cell struct {
+		kmax, thresh, rate string
+		tps                float64
+	}
+	var cells []cell
+	best := -1.0
+	bestIdx := -1
 	for _, k := range strings.Split(*kmaxList, ",") {
 		for _, th := range strings.Split(*threshList, ",") {
 			k, th = strings.TrimSpace(k), strings.TrimSpace(th)
+			term.Info(term.InkFaint.S("running ") + term.Cyan.S("kmax="+k+" thresh="+th) + term.InkFaint.S(" …"))
 			env := []string{"MTP_CHAIN_KMAX=" + k, "MTP_CHAIN_THRESH=" + th}
 			out, _ := captureEnv(env, bin, "-m", model, "-p", *prompt,
 				"-n", strconv.Itoa(*n), "-ngl", strconv.Itoa(*ngl), "-c", strconv.Itoa(*ctx))
-			rate := "?"
+			c := cell{kmax: k, thresh: th, rate: "?"}
 			if m := tokps.FindStringSubmatch(out); m != nil {
-				rate = m[1]
+				c.rate = m[1]
+				if v, err := strconv.ParseFloat(m[1], 64); err == nil {
+					c.tps = v
+					if v > best {
+						best, bestIdx = v, len(cells)
+					}
+				}
 			}
-			fmt.Printf("  %-7s %-8s %s\n", k, th, rate)
+			cells = append(cells, c)
 		}
 	}
-	info(dim("note: per the-recipe.md the gain is vs K=1 MTP; compare against plain decode too."))
+
+	tbl := term.NewTable("KMAX", "THRESH", "tok/s").Right(2)
+	for i, c := range cells {
+		rate := c.rate
+		if rate != "?" {
+			rate += term.InkFaint.S(" tok/s")
+		}
+		if i == bestIdx {
+			// highlight the winning row in jade with a ▲ marker.
+			tbl.Row(term.Jade.S(c.kmax), term.Jade.S(c.thresh), term.Jade.S(c.rate+" tok/s")+" "+term.Jade.S("▲"))
+			continue
+		}
+		tbl.Row(c.kmax, c.thresh, rate)
+	}
+	fmt.Print(tbl.Render())
+	if bestIdx >= 0 {
+		w := cells[bestIdx]
+		term.Ok(fmt.Sprintf("fastest: %s @ %s tok/s",
+			term.Cyan.S("kmax="+w.kmax+" thresh="+w.thresh), term.Jade.S(w.rate)))
+	}
+	term.Info(term.InkFaint.S("per the-recipe.md the gain is vs K=1 MTP; compare against plain decode too."))
 	return nil
 }
