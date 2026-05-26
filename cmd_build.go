@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -23,6 +24,7 @@ func cmdPatch(cfg Config, args []string) error {
 	buildOnly := fs.Bool("build-only", false, "skip git am; just (re)build")
 	noBuild := fs.Bool("no-build", false, "apply patches but do not build")
 	jobs := fs.Int("j", 0, "parallel build jobs (0 = auto)")
+	accel := fs.String("accel", "auto", "accelerator: auto|cuda|metal|cpu (auto detects this box)")
 	_ = fs.Parse(args)
 
 	if !exists(cfg.Fork) {
@@ -66,8 +68,10 @@ func cmdPatch(cfg Config, args []string) error {
 	}
 	buildDir := filepath.Join(cfg.Fork, "build")
 	n++
-	term.Step(n, total, "configure cmake "+term.Badge("CUDA", term.Jade))
-	if err := run(nil, "cmake", "-S", cfg.Fork, "-B", buildDir, "-DGGML_CUDA=ON", "-DCMAKE_BUILD_TYPE=Release"); err != nil {
+	accelFlags, label := accelConfig(*accel)
+	term.Step(n, total, "configure cmake "+term.Badge(label, term.Jade))
+	cmakeArgs := append([]string{"-S", cfg.Fork, "-B", buildDir, "-DCMAKE_BUILD_TYPE=Release"}, accelFlags...)
+	if err := run(nil, "cmake", cmakeArgs...); err != nil {
 		return fmt.Errorf("cmake configure failed: %w", err)
 	}
 	term.Ok("configured")
@@ -151,6 +155,55 @@ func cmdConvert(cfg Config, args []string) error {
 		}
 	}
 	return nil
+}
+
+// accelConfig returns the cmake accelerator flags and a display label for the
+// requested mode. "auto" detects this box: Metal on macOS, CUDA when nvidia-smi
+// is present (with the GPU's compute capability when detectable), else CPU.
+// patch builds natively on the box it runs on, so detection is local.
+func accelConfig(mode string) (flags []string, label string) {
+	if mode == "" || mode == "auto" {
+		switch {
+		case runtime.GOOS == "darwin":
+			mode = "metal"
+		case have("nvidia-smi"):
+			mode = "cuda"
+		default:
+			mode = "cpu"
+		}
+	}
+	switch mode {
+	case "metal":
+		return []string{"-DGGML_METAL=ON"}, "Metal"
+	case "cuda":
+		f := []string{"-DGGML_CUDA=ON"}
+		if cc := cudaArch(); cc != "" {
+			f = append(f, "-DCMAKE_CUDA_ARCHITECTURES="+cc)
+		}
+		return f, "CUDA"
+	default: // cpu / unknown
+		return []string{"-DGGML_CUDA=OFF", "-DGGML_METAL=OFF"}, "CPU"
+	}
+}
+
+// cudaArch reads the local GPU's compute capability via nvidia-smi (e.g. "12.0"
+// → "120" for a 5090, "9.0" → "90" for a GH200) for -DCMAKE_CUDA_ARCHITECTURES.
+// Returns "" if it can't be determined, letting llama.cpp pick its default.
+func cudaArch() string {
+	out, err := capture("nvidia-smi", "--query-gpu=compute_cap", "--format=csv,noheader")
+	if err != nil {
+		return ""
+	}
+	cc := strings.ReplaceAll(strings.TrimSpace(strings.SplitN(out, "\n", 2)[0]), ".", "")
+	if cc == "" {
+		return ""
+	}
+	for _, r := range cc {
+		if r < '0' || r > '9' {
+			return ""
+		}
+	}
+	return cc
 }
 
 func patchList(dir string) ([]string, error) {
