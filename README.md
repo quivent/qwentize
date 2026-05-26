@@ -171,6 +171,16 @@ launchpad. The panels that read **live** off the proxied server are the chat
 visual models are **aspirational** — they ship with honest, clearly-labelled
 demo data, ready to be wired to real backends.
 
+The **Atrium** chat ships with a default "house" persona — a *creative director*
+that pairs **artistic vision** (composition, palette, motion, point of view) with
+**market fit** (audience, positioning, what's desirable and defensible), always
+ending on a concrete next step: prompts, conditioning, model/training choices,
+distribution. It applies only until you set your own system prompt (composer →
+**⚙ → system**). The opening prompt cards are colour-bipartitioned by intent —
+**gold** for the money / compute-economy track (investment thesis, MTP-for-a-CFO,
+wealth brief), **cyan** for the art / vision track (video-diffusion training run,
+generative art series, neural film).
+
 ### Observe a running server — `server` (status / metrics / bench)
 `talk` *converses* with a server; `server` *observes* one — the numbers a custom
 serving UI wants, all with `--json`. (`status`/`metrics` are top-level names

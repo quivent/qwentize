@@ -296,6 +296,18 @@
   background: var(--grad-aurum-soft);
   border: 1px solid var(--gold-ember);
 }
+
+/* Tone bipartition: "money" cards keep the gold base above; "art" cards go cyan
+   (vision / video). Two-class specificity overrides the gold :hover rule. */
+.v-chat__suggest-card--art:hover {
+  border-color: var(--cyan-deep);
+  box-shadow: var(--glow-cyan);
+}
+.v-chat__suggest-card--art .v-chat__suggest-icon {
+  color: var(--cyan);
+  background: rgba(65, 224, 208, 0.08);
+  border-color: var(--cyan-deep);
+}
 .v-chat__suggest-title {
   font-size: var(--t-base);
   font-weight: 600;

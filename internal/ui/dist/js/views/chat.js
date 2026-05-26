@@ -40,12 +40,25 @@ function titleFromText(text) {
 }
 
 // Wealth / compute-framed opening prompts for the empty state.
+// Opening prompts, bipartitioned by tone: "money" (gold — compute economy /
+// wealth) and "art" (cyan — vision / video models). Gold cluster first.
 const SUGGESTIONS = [
-  { icon: "coin", title: "Draft an investment thesis", prompt: "Draft a concise investment thesis for a company compounding intelligence as a durable moat. Cover the asset, the yield, and the risk." },
-  { icon: "bolt", title: "MTP speculative decoding, for a CFO", prompt: "Explain MTP (multi-token prediction) speculative decoding like I'm a CFO: where the compute savings come from, what 'accepted tokens' mean, and how it lowers cost per token." },
-  { icon: "gauge", title: "Forecast my monthly inference burn", prompt: "Walk me through forecasting a monthly inference burn: tokens/day, in/out price per million tokens, GPU hours, and the levers that move the number most." },
-  { icon: "spark", title: "A wealth-mindset morning brief", prompt: "Write me a short, grounded wealth-mindset morning brief: one principle on compounding, one on patience, and one concrete action for today." },
+  { tone: "money", icon: "coin", title: "Draft an investment thesis", prompt: "Draft a concise investment thesis for a company compounding intelligence as a durable moat. Cover the asset, the yield, and the risk." },
+  { tone: "money", icon: "bolt", title: "MTP speculative decoding, for a CFO", prompt: "Explain MTP (multi-token prediction) speculative decoding like I'm a CFO: where the compute savings come from, what 'accepted tokens' mean, and how it lowers cost per token." },
+  { tone: "money", icon: "spark", title: "A wealth-mindset morning brief", prompt: "Write me a short, grounded wealth-mindset morning brief: one principle on compounding, one on patience, and one concrete action for today." },
+  { tone: "art", icon: "gpu", title: "Plan a video-diffusion training run", prompt: "Help me plan a training run for a text-to-video diffusion model: dataset sourcing and captioning, base architecture and latent compression, compute budget in GPU-hours, the loss/sampler choices, and the evaluation that proves each checkpoint is actually improving." },
+  { tone: "art", icon: "sparkles", title: "Envision a generative art series", prompt: "Be my art director. Conceive a cohesive generative digital-art series: name its visual language, palette, and motion, then define the rule system and conditioning a model would follow to produce twelve distinct-but-related pieces." },
+  { tone: "art", icon: "eye", title: "Art-direct a neural film", prompt: "Art-direct a one-minute neural-rendered film: the concept and mood, a shot-by-shot sequence, the look (lighting, lens, color grade), and the exact prompts and conditioning I'd feed a video model to realize each shot." },
 ];
+
+// Default "house" persona used when the user hasn't set their own system prompt
+// (editable any time in the composer's system field). Pairs artistic vision with
+// market-fit judgment for digital-art and vision/video model work.
+const DEFAULT_SYSTEM = [
+  "You are the resident creative director of qwentize — a visionary for digital art, generative imagery, and vision/video models who pairs bold aesthetic taste with sharp market-fit instinct.",
+  "Hold two lenses at once. Artistic vision: composition, palette, motion, mood, references, and a distinct point of view — push for work that is original and emotionally resonant, never generic. Market fit: who it's for, where it lives, what makes it desirable and defensible, and how taste compounds into a durable moat and real yield.",
+  "When asked for ideas, give a clear creative direction and the concrete, technical next step — prompts, conditioning, model/training choices, distribution. Be specific and opinionated, name the trade-offs, and treat compute as capital and attention as the scarce asset.",
+].join(" ");
 
 // ── view ─────────────────────────────────────────────────────────────────────
 
@@ -160,6 +173,7 @@ export default {
         const card = el("button.v-chat__suggest-card.card", {
           type: "button",
           role: "listitem",
+          class: "v-chat__suggest-card--" + (s.tone || "money"),
           on: { click: () => { if (!busy) send(s.prompt); } },
         },
           el("span.v-chat__suggest-icon", icon(s.icon, { size: 18 })),
@@ -439,7 +453,9 @@ export default {
       const temperature = typeof prefs.temperature === "number" ? prefs.temperature : 0.7;
       const max_tokens = typeof prefs.maxTokens === "number" ? prefs.maxTokens : undefined;
 
+      const sysText = (typeof prefs.system === "string" && prefs.system.trim()) ? prefs.system.trim() : DEFAULT_SYSTEM;
       const messages = convo.messages.map((m) => ({ role: m.role, content: m.content }));
+      if (sysText && messages[0]?.role !== "system") messages.unshift({ role: "system", content: sysText });
       const started = nowMs();
       let acc = "";
 
