@@ -20,6 +20,8 @@
 @import "composer.css";   /* agent 8  */
 @import "message.css";    /* agent 9  */
 @import "palette.css";    /* agent 11 */
+@import "toast.css";      /* foundation — transient notifications (integration) */
+@import "onboarding.css"; /* first-run guided tour (integration) */
 
 /* views */
 @import "chat.css";       /* agent 6  */

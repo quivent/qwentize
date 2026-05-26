@@ -207,7 +207,7 @@ export default {
     const ui = { sort: "value", headOnly: false, query: "" };
 
     // ── shell ────────────────────────────────────────────────────────────────
-    const view = el("section.v-treasury", { aria: { label: "Model Treasury" } });
+    const view = el("section.v-treasury", { tabindex: "0", role: "region", aria: { label: "Model Treasury" } });
 
     // ===== HEADER: portfolio value hero =====================================
     const totalValue = assets.reduce((s, a) => s + a.value, 0);

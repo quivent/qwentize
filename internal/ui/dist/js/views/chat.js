@@ -117,7 +117,7 @@ export default {
       convList,
     );
 
-    const scroller = el("div.v-chat__scroll", { tabindex: "0", aria: { label: "Conversation" } });
+    const scroller = el("div.v-chat__scroll", { tabindex: "0", role: "region", aria: { label: "Conversation" } });
     const thread = el("div.v-chat__thread", { role: "log", "aria-live": "polite", "aria-relevant": "additions text" });
     const empty = el("div.v-chat__empty", { hidden: true });
     scroller.append(empty, thread);

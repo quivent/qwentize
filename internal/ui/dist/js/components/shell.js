@@ -139,7 +139,7 @@ export function mountShell(appEl, ctx) {
   // resilient fallback summary — always useful even if economy.mountHud absent.
   const dockFallback = buildDockFallback(ctx, track);
 
-  const dock = el("aside.app-dock", { "aria-label": "Ledger ticker" },
+  const dock = el("aside.app-dock", { tabindex: "0", role: "region", "aria-label": "Ledger ticker" },
     el("div.app-dock__head",
       icon("scales", { size: 16, class: "app-dock__head-icon" }),
       el("span.app-dock__head-label", { text: "Ledger" }),

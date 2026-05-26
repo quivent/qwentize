@@ -15,6 +15,7 @@ import { startServices } from "./core/services.js"; // agent 23
 import { mountShell } from "./components/shell.js"; // agent 10
 import { startAurum } from "./visuals/liquidgold.js"; // agent 1
 import { mountPalette } from "./components/palette.js"; // agent 11
+import { startOnboarding } from "./components/onboarding.js"; // integration — first-run tour
 
 function boot() {
   // theme
@@ -51,6 +52,10 @@ function boot() {
 
   // cross-cutting services: health/metrics polling, session cost accounting
   try { startServices(ctx); } catch (e) { console.warn("services", e); }
+
+  // first-run guided tour (shows once; persists prefs.onboarded). Guarded so a
+  // failure here never blocks boot.
+  try { startOnboarding(ctx); } catch (e) { console.warn("onboarding", e); }
 
   // expose for debugging only
   window.__qz = { store, api, ctx };

@@ -1,0 +1,102 @@
+/* toast.css — transient notification styling for js/core/toast.js.
+ * Foundation toast.js builds: .toast-root > .toast.toast--{info|gold|jade|loss}
+ *   > .toast__icon (svg) + .toast__msg, toggling .is-in / .is-out.
+ * Aurum: glass cards over obsidian, tone-coloured left accent, fixed top-right
+ * stack at --z-toast. Tokens only; motion gated behind prefers-reduced-motion;
+ * mobile-safe above the bottom rail. Scoped under .toast-root / .toast. */
+
+.toast-root {
+  position: fixed;
+  top: calc(var(--topbar-h) + var(--sp-3));
+  right: var(--sp-4);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: min(360px, calc(100vw - var(--sp-6)));
+  pointer-events: none; /* the stack is transparent; cards re-enable below */
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--ink-faint);
+  background: var(--glass-strong);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: var(--shadow-pop);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  line-height: 1.45;
+  cursor: pointer;
+  /* resting state when motion is off (no slide/fade) */
+  opacity: 1;
+}
+
+.toast__icon {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--ink-muted);
+}
+
+.toast__msg {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* tone accents — left border + icon tint per kind */
+.toast--info { border-left-color: var(--cyan); }
+.toast--info .toast__icon { color: var(--cyan); }
+
+.toast--gold { border-left-color: var(--gold); }
+.toast--gold .toast__icon { color: var(--gold-bright); }
+
+.toast--jade { border-left-color: var(--jade); }
+.toast--jade .toast__icon { color: var(--jade); }
+
+.toast--loss { border-left-color: var(--loss); }
+.toast--loss .toast__icon { color: var(--loss); }
+
+/* ── motion: slide + fade, gated so reduced-motion gets an instant swap ── */
+@media (prefers-reduced-motion: no-preference) {
+  .toast {
+    opacity: 0;
+    transform: translateX(12px);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-spring);
+  }
+  .toast.is-in {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  .toast.is-out {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+/* ── mobile: full-width stack pinned clear of the bottom rail ── */
+@media (max-width: 720px) {
+  .toast-root {
+    top: calc(var(--topbar-h) + var(--sp-2));
+    left: var(--sp-3);
+    right: var(--sp-3);
+    width: auto;
+    align-items: stretch;
+    /* keep clear of the pinned bottom rail + safe-area inset */
+    bottom: calc(var(--railbar-h, 56px) + var(--railbar-pad, 0px) + var(--sp-3));
+    justify-content: flex-start;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .toast { transform: translateY(-10px); }
+    .toast.is-in { transform: translateY(0); }
+    .toast.is-out { transform: translateY(-10px); }
+  }
+}

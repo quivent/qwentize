@@ -1,0 +1,198 @@
+/* onboarding.css — first-run guided tour styling for components/onboarding.js.
+ * Aurum: a gold-lit glass card over a dimmed obsidian scrim, centered. Tokens
+ * only; all motion gated behind prefers-reduced-motion; scoped under
+ * .c-onboarding. Sits above the palette but below toasts is fine — it owns the
+ * screen on first load, so we put it at --z-palette + the scrim dims chrome. */
+
+.c-onboarding {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-palette);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-5);
+}
+
+.c-onboarding__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 9, 0.66);
+  backdrop-filter: blur(6px) saturate(120%);
+  -webkit-backdrop-filter: blur(6px) saturate(120%);
+}
+
+.c-onboarding__card {
+  position: relative;
+  width: min(460px, 100%);
+  padding: var(--sp-6);
+  border-radius: var(--r-xl);
+  background: var(--bg-raised);
+  border: 1px solid var(--gold-ember);
+  box-shadow: var(--shadow-pop), var(--glow-gold);
+  /* a faint molten wash along the top edge */
+  background-image: var(--grad-aurum-soft);
+  background-repeat: no-repeat;
+  background-size: 100% 96px;
+}
+
+.c-onboarding__close {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.c-onboarding__close:hover {
+  color: var(--ink-bright);
+  border-color: var(--hairline);
+}
+
+.c-onboarding__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-4);
+}
+
+.c-onboarding__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  border-radius: var(--r-md);
+  background: rgba(217, 180, 90, 0.10);
+  border: 1px solid var(--gold-ember);
+  color: var(--gold-bright);
+}
+
+.c-onboarding__eyebrow {
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.c-onboarding__title {
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+  color: var(--ink-bright);
+  margin: 0 0 var(--sp-3);
+}
+
+.c-onboarding__body {
+  font-size: var(--t-base);
+  line-height: 1.6;
+  color: var(--ink);
+  margin: 0;
+  min-height: 4.8em; /* hold height steady across steps to avoid jump */
+}
+
+.c-onboarding__kbd-wrap {
+  margin-top: var(--sp-4);
+}
+.c-onboarding__kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--hairline);
+  background: var(--bg-inset);
+  color: var(--gold-bright);
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  letter-spacing: 0.04em;
+}
+
+.c-onboarding__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-6);
+  flex-wrap: wrap;
+}
+
+.c-onboarding__dontshow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.c-onboarding__dontshow-box {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold);
+}
+
+.c-onboarding__nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.c-onboarding__dots {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-right: var(--sp-2);
+}
+.c-onboarding__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--r-pill);
+  background: var(--hairline);
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.c-onboarding__dot.is-active {
+  background: var(--gold);
+  transform: scale(1.25);
+}
+
+/* the primary CTA carries the molten gold; back/skip stay quiet */
+.c-onboarding__back:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ── motion: scrim fade + card lift, gated so reduced-motion is instant ── */
+@media (prefers-reduced-motion: no-preference) {
+  .c-onboarding__scrim {
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+  .c-onboarding__card {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-spring);
+  }
+  .c-onboarding.is-in .c-onboarding__scrim { opacity: 1; }
+  .c-onboarding.is-in .c-onboarding__card {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ── mobile: comfortable padding, controls wrap gracefully ── */
+@media (max-width: 720px) {
+  .c-onboarding { padding: var(--sp-4); align-items: flex-end; }
+  .c-onboarding__card { padding: var(--sp-5); width: 100%; }
+  .c-onboarding__foot { flex-direction: column; align-items: stretch; gap: var(--sp-4); }
+  .c-onboarding__nav { justify-content: space-between; }
+}

@@ -472,11 +472,20 @@ function buildSvgWrap(el) {
   return el("div.v-pipeline__svgwrap");
 }
 
+// svgEl — create an SVG-namespaced element directly. We do NOT route through
+// ctx.el here because its tag whitelist does not cover every SVG tag we need
+// (e.g. <marker>), and SVG must be created in the SVG namespace. The `el`
+// param is accepted for signature symmetry but unused.
+const SVG_NS = "http://www.w3.org/2000/svg";
 function svgEl(el, tag, attrs, ...children) {
-  const node = el(tag, null, ...children);
+  const node = document.createElementNS(SVG_NS, tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v == null) continue;
     node.setAttribute(k, v);
+  }
+  for (const c of children) {
+    if (c == null || c === false || c === true) continue;
+    node.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
   }
   return node;
 }
