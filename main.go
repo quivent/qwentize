@@ -34,6 +34,8 @@ var commands = []command{
 	{"tune", "sweep MTP chain params against a prompt and report tok/s", cmdTune},
 	{"train", "orchestrate MTP head training on a remote H100/GH200/Mac", cmdTrain},
 	{"transfer", "rsync a model between machines (this box <-> mac/gh200)", cmdTransfer},
+	{"pipeline", "show / run the end-to-end MTP pipeline (train on M4 → serve here)", cmdPipeline},
+	{"deploy", "cross-compile qwentize and ship it to another machine (e.g. the M4)", cmdDeploy},
 	{"status", "summary of local models (head/head-less), builds, downloads", cmdStatus},
 	{"config", "print or edit qwentize config (~/.qwentize.json)", cmdConfig},
 	{"version", "print version + banner", cmdVersion},

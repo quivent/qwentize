@@ -104,11 +104,53 @@ transferring, push/pull, llama.cpp optimization.*
 | `train [--host --phase --base --heads --tokens --go]` | assemble / run the two-phase head-training pipeline on a remote 80 GB-class GPU |
 | `transfer <src> <dst>` | rsync a model between machines (`alias:path` resolved from config) |
 
+### Pipeline & deploy
+| Command | What it does |
+|---|---|
+| `pipeline [--base --host --from --to --go]` | show / run the end-to-end MTP flow with live per-stage status |
+| `deploy [--host --os --arch --path --build-only]` | cross-compile qwentize and ship the static binary to another machine |
+
 ### Setup
 | Command | What it does |
 |---|---|
 | `install [--venv --no-torch]` | bootstrap `hf` + a Python venv with the converter deps |
 | `config [init]` | show / write `~/.qwentize.json` |
+
+## The embedded pipeline
+
+`qwentize pipeline` encodes the whole MTP-on-3.6 flow as ordered stages and
+shows which are done (it inspects the artifacts), and where each runs:
+
+```
+  ✓ 1  pull base (Qwen/Qwen3.6-27B)           [HF → box]
+  ○ 2  train MTP head — text-only, MPS        [M4 (mac)]
+  ○ 3  transfer head → box                    [M4 → box]
+  ○ 4  convert base+head → GGUF + quantize     [box]
+  ○ 5  verify head                             [box]
+  ○ 6  build llama-mtp-speculative             [box]
+  ○ 7  tune MTP chain                          [box]
+  ○ 8  serve                                   [box]
+```
+
+`pipeline --go` runs it, skipping done stages and `ssh`-ing the M4 stage;
+`--from N` resumes. 3.6 has no head, so stage 2 *trains* one (text-only, on the
+M4's unified memory via MPS).
+
+## Moving qwentize to another machine (the M4)
+
+qwentize is a single static Go binary with no cgo, so it cross-compiles in one
+step and copies over:
+
+```bash
+qwentize deploy --host mac            # cross-build darwin/arm64 + scp + chmod
+# then, on the Mac:
+qwentize config init                  # write Mac-local paths
+qwentize doctor                       # MPS box check
+```
+
+Add the host first: `~/.qwentize.json` → `"hosts": { "mac": "you@your-mac" }`
+(ssh reachable). With qwentize on both boxes, each runs its own pipeline
+stages — the M4 trains, this box converts + serves, `transfer` moves the head.
 
 ## Config — `~/.qwentize.json`
 
