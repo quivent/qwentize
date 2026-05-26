@@ -1,1 +1,523 @@
-/* treasury.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* treasury.css — "Treasury": the private vault of appreciating intelligence.
+ * Scoped entirely under .v-treasury. Tokens only (no hardcoded hex). All
+ * motion gated behind prefers-reduced-motion. Owned by agent 12. */
+
+.v-treasury {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--sp-6) var(--sp-6) var(--sp-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  position: relative;
+}
+
+/* ── HERO: portfolio value ─────────────────────────────────────────────── */
+.v-treasury__hero {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: var(--sp-6);
+  padding: var(--sp-6) var(--sp-6);
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 8% 0%, rgba(217, 180, 90, 0.10) 0%, rgba(217, 180, 90, 0) 56%),
+    var(--bg-raised);
+}
+.v-treasury__hero::before {
+  /* a faint molten-gold hairline along the top edge — the vault's seam */
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--grad-aurum);
+  opacity: 0.7;
+}
+
+.v-treasury__hero-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.v-treasury__crest {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-treasury__crest-icon { color: var(--gold); }
+.v-treasury__eyebrow {
+  font-size: var(--t-xs);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.v-treasury__hero-figrow {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+.v-treasury__hero-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-display);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  background: var(--grad-aurum);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0 40px rgba(217, 180, 90, 0.18);
+}
+.v-treasury__hero-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.v-treasury__hero-delta-period {
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 500;
+}
+.v-treasury__hero-sub {
+  max-width: 46ch;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+}
+
+.v-treasury__hero-alloc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+  width: 188px;
+}
+.v-treasury__alloc-title {
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+/* ── CONTROLS ──────────────────────────────────────────────────────────── */
+.v-treasury__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.v-treasury__search-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  min-width: 200px;
+  display: flex;
+  align-items: center;
+}
+.v-treasury__search-icon {
+  position: absolute;
+  left: var(--sp-3);
+  color: var(--ink-faint);
+  pointer-events: none;
+}
+.v-treasury__search {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-8);
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline);
+  background: var(--bg-inset);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.v-treasury__search::placeholder { color: var(--ink-faint); }
+.v-treasury__search:focus-visible { border-color: var(--gold-ember); }
+
+.v-treasury__controls-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.v-treasury__select {
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline);
+  background: var(--bg-raised);
+  color: var(--ink);
+  font-size: var(--t-sm);
+}
+.v-treasury__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline);
+  background: var(--bg-raised);
+  color: var(--ink-muted);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.v-treasury__toggle:hover { border-color: var(--gold-ember); }
+.v-treasury__toggle.is-on {
+  color: var(--gold-bright);
+  border-color: var(--gold-ember);
+  background: rgba(217, 180, 90, 0.08);
+}
+
+/* ── ASSET GRID ────────────────────────────────────────────────────────── */
+.v-treasury__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--sp-4);
+}
+
+.v-treasury__card {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease-out), transform var(--dur-fast) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.v-treasury__card:hover {
+  border-color: var(--gold-ember);
+  transform: translateY(-2px);
+}
+.v-treasury__card:focus-visible {
+  border-color: var(--gold);
+  outline-offset: 2px;
+}
+.v-treasury__card.is-yield {
+  /* a thin gold left seam marks a yield-bearing asset */
+  border-left: 2px solid var(--gold-deep);
+}
+.v-treasury__card.is-flat {
+  border-left: 2px solid var(--hairline);
+}
+.v-treasury__card.is-prize {
+  border-color: var(--gold-ember);
+  box-shadow: var(--shadow-card), var(--glow-gold);
+}
+.v-treasury__card.is-serving {
+  box-shadow: var(--shadow-card), var(--glow-cyan);
+}
+
+.v-treasury__card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+}
+
+.v-treasury__card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.v-treasury__card-name {
+  font-size: var(--t-lg);
+  font-family: var(--font-display);
+  color: var(--ink-bright);
+  line-height: 1.2;
+}
+.v-treasury__serving { flex-shrink: 0; }
+
+.v-treasury__card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-treasury__lineage {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  color: var(--ink-muted);
+  font-size: var(--t-xs);
+  min-width: 0;
+}
+.v-treasury__lineage .mono {
+  font-size: var(--t-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.v-treasury__lineage .icon { color: var(--cyan-deep); flex-shrink: 0; }
+
+.v-treasury__head { align-self: flex-start; }
+.v-treasury__head .icon { color: currentColor; }
+.v-treasury__head--off { color: var(--ink-faint); }
+
+.v-treasury__specs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2) var(--sp-4);
+  margin: 0;
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--hairline-soft);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.v-treasury__spec {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.v-treasury__spec-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.v-treasury__spec-value {
+  font-size: var(--t-sm);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* valuation block */
+.v-treasury__valuation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-treasury__val-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+.v-treasury__val-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-treasury__val-figrow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.v-treasury__val-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+  color: var(--gold-bright);
+  font-variant-numeric: tabular-nums;
+}
+.v-treasury__val-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.v-treasury__spark { margin-top: var(--sp-1); }
+
+.v-treasury__empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-10) var(--sp-6);
+  color: var(--ink-muted);
+  text-align: center;
+}
+.v-treasury__empty-icon { color: var(--ink-faint); }
+
+/* ── DETAIL DRAWER ─────────────────────────────────────────────────────── */
+.v-treasury__drawer-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+}
+.v-treasury__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 8, 11, 0.62);
+  opacity: 0;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.v-treasury__drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: min(440px, 92vw);
+  background: var(--bg-surface);
+  border-left: 1px solid var(--hairline);
+  box-shadow: var(--shadow-pop);
+  overflow-y: auto;
+  transform: translateX(100%);
+  transition: transform var(--dur) var(--ease-out);
+}
+.v-treasury__drawer-wrap.is-open .v-treasury__scrim { opacity: 1; }
+.v-treasury__drawer-wrap.is-open .v-treasury__drawer { transform: translateX(0); }
+.v-treasury__drawer::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--grad-aurum);
+  opacity: 0.7;
+}
+
+.v-treasury__drawer-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-5) var(--sp-8);
+}
+
+.v-treasury__drawer-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.v-treasury__drawer-titlewrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.v-treasury__drawer-title {
+  font-size: var(--t-xl);
+  color: var(--ink-bright);
+  line-height: 1.2;
+}
+.v-treasury__drawer-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.v-treasury__drawer-close {
+  flex-shrink: 0;
+  padding: var(--sp-2);
+  color: var(--ink-muted);
+}
+
+.v-treasury__drawer-val {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-treasury__drawer-valhead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-treasury__drawer-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  letter-spacing: -0.025em;
+  background: var(--grad-aurum);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+.v-treasury__drawer-spark { margin-top: var(--sp-2); }
+
+.v-treasury__drawer-comp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-4) 0;
+  border-top: 1px solid var(--hairline-soft);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.v-treasury__comp-ring {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: var(--sp-2);
+}
+
+.v-treasury__drawer-specs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: 0;
+}
+.v-treasury__drawer-spec {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.v-treasury__drawer-spec:last-child { border-bottom: none; }
+.v-treasury__drawer-spec-value {
+  color: var(--ink-bright);
+  font-size: var(--t-sm);
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.v-treasury__drawer-spec-value.mono {
+  font-size: var(--t-xs);
+  word-break: break-all;
+}
+
+.v-treasury__note {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--ink-muted);
+  font-size: var(--t-sm);
+  line-height: 1.55;
+}
+.v-treasury__note-icon {
+  color: var(--gold);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.v-treasury__set-serving {
+  width: 100%;
+  padding: var(--sp-3);
+}
+.v-treasury__set-serving[disabled] {
+  opacity: 0.55;
+  cursor: default;
+  background: var(--bg-raised);
+  color: var(--ink-muted);
+}
+.v-treasury__set-serving[disabled]:hover { box-shadow: none; }
+
+/* ── motion — gated; UI fully usable at rest ───────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .v-treasury__scrim,
+  .v-treasury__drawer { transition: none; }
+  .v-treasury__card:hover { transform: none; }
+}
+
+/* ── responsive ────────────────────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .v-treasury { padding: var(--sp-4) var(--sp-4) var(--sp-6); }
+  .v-treasury__hero {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .v-treasury__hero-alloc {
+    width: 100%;
+    margin-top: var(--sp-2);
+  }
+  .v-treasury__hero-figure { font-size: var(--t-3xl); }
+  .v-treasury__grid { grid-template-columns: 1fr; }
+}

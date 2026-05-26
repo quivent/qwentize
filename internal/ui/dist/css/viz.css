@@ -1,1 +1,226 @@
-/* viz.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* viz.css — agent 4. Aurum data-art primitives. Every selector scoped under
+ * .viz / .viz-* (no global element selectors). Tokens only; the few literal
+ * gradient stops live in the JS <defs> (palette-derived via CSS vars there).
+ * Draw-in animation is JS-driven and already gated by prefers-reduced-motion;
+ * the only purely-CSS transitions here are also gated below. See DESIGN_SYSTEM
+ * §1–§3, §6 frozen surface. */
+
+.viz {
+  display: block;
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  /* a sensible default tone any child can read; primitives override per-instance */
+  --viz-tone: var(--gold);
+}
+.viz svg { display: block; width: 100%; height: auto; overflow: visible; }
+.viz text {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink-muted);
+}
+
+/* ── Gauge ─────────────────────────────────────────────────────────────── */
+.viz-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.viz-gauge-svg { width: 100%; max-width: 240px; }
+.viz-gauge-track {
+  fill: none;
+  stroke: var(--hairline);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.viz-gauge-arc {
+  fill: none;
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.viz-gauge-tick { stroke: var(--hairline); stroke-width: 1; }
+.viz-gauge-tick--major { stroke: var(--ink-faint); stroke-width: 1.4; }
+.viz-gauge-tip {
+  fill: var(--gold-bright);
+  filter: drop-shadow(0 0 6px rgba(217, 180, 90, 0.55));
+}
+.viz-gauge-readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: calc(-1 * var(--sp-5));
+  text-align: center;
+}
+.viz-gauge-valrow { display: inline-flex; align-items: baseline; gap: 4px; }
+.viz-gauge-value {
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink-bright);
+  line-height: 1;
+}
+.viz-gauge-unit {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+}
+.viz-gauge-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+
+/* ── Sparkline ─────────────────────────────────────────────────────────── */
+.viz-spark { width: 100%; }
+.viz-spark-svg { width: 100%; }
+.viz-spark-line {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgba(217, 180, 90, 0.28));
+}
+.viz-spark-dot { filter: drop-shadow(0 0 4px rgba(217, 180, 90, 0.5)); }
+
+/* ── Streamgraph ───────────────────────────────────────────────────────── */
+.viz-stream-svg { width: 100%; }
+.viz-stream-band {
+  stroke-width: 0.75;
+  stroke-opacity: 0.5;
+  mix-blend-mode: screen; /* ribbons glow where they overlap — molten layering */
+}
+
+/* ── Flow (sankey) ─────────────────────────────────────────────────────── */
+.viz-flow-svg { width: 100%; }
+.viz-flow-ribbon {
+  mix-blend-mode: screen;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.viz-flow-ribbon:hover { opacity: 0.92; }
+.viz-flow:hover .viz-flow-ribbon { opacity: 0.5; }
+.viz-flow:hover .viz-flow-ribbon:hover { opacity: 1; }
+.viz-flow-node { filter: drop-shadow(0 0 6px rgba(217, 180, 90, 0.3)); }
+.viz-flow-label {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  fill: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+
+/* ── Ring (donut) ──────────────────────────────────────────────────────── */
+.viz-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.viz-ring-wrap { position: relative; width: 100%; max-width: 200px; }
+.viz-ring-svg { width: 100%; }
+.viz-ring-seg {
+  stroke: var(--bg-surface);
+  stroke-width: 0.5;
+  transition: filter var(--dur) var(--ease-out);
+}
+.viz-ring-seg:hover { filter: drop-shadow(0 0 8px rgba(217, 180, 90, 0.5)) brightness(1.12); }
+.viz-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  text-align: center;
+}
+.viz-ring-center-value {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink-bright);
+  line-height: 1;
+}
+.viz-ring-center-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-top: 3px;
+}
+.viz-ring-legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.viz-ring-legend-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--t-sm);
+}
+.viz-ring-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  flex: 0 0 auto;
+  box-shadow: 0 0 6px rgba(217, 180, 90, 0.25);
+}
+.viz-ring-legend-label { color: var(--ink); flex: 1 1 auto; }
+.viz-ring-legend-val { color: var(--ink-muted); font-family: var(--font-mono); }
+
+/* ── Line chart ────────────────────────────────────────────────────────── */
+.viz-line-svg { width: 100%; }
+.viz-line-rule { stroke: var(--hairline-soft); stroke-width: 1; }
+.viz-line-path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 4px rgba(217, 180, 90, 0.2));
+}
+
+/* ── Bars ──────────────────────────────────────────────────────────────── */
+.viz-bars-svg { width: 100%; }
+.viz-bar { transition: filter var(--dur-fast) var(--ease-out); }
+.viz-bar:hover { filter: drop-shadow(0 0 8px rgba(217, 180, 90, 0.5)) brightness(1.12); }
+
+/* ── Heatmap ───────────────────────────────────────────────────────────── */
+.viz-heat-svg { width: 100%; max-width: 360px; }
+.viz-heat-floor { fill: var(--bg-inset); stroke: var(--hairline-soft); stroke-width: 0.5; }
+.viz-heat-cell {
+  transition: filter var(--dur-fast) var(--ease-out);
+}
+.viz-heat-cell:hover { filter: drop-shadow(0 0 6px rgba(217, 180, 90, 0.55)) brightness(1.15); }
+.viz-heat-axislabel { font-size: 9px; fill: var(--ink-faint); }
+.viz-heat-title {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  fill: var(--ink-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Empty-state polish: any primitive with no data still reads as a calm,
+ *    intentional surface rather than a void. (JS sets aria-label accordingly.) */
+.viz:empty { min-height: 1px; }
+
+/* ── Motion: the JS draw-in is already gated via prefersReducedMotion(); the
+ *    CSS hover transitions above are decorative. Under reduced motion we make
+ *    them instant so nothing animates. base.css also blankets transitions, but
+ *    we scope an explicit guarantee here for the viz subtree. */
+@media (prefers-reduced-motion: reduce) {
+  .viz *,
+  .viz *::before,
+  .viz *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+  }
+}

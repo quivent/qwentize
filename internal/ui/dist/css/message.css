@@ -1,1 +1,294 @@
-/* message.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* message.css — Aurum chat message rows (agent 9). Everything scoped under
+ * `.c-msg`. Tokens only; no hardcoded hex. Motion gated behind
+ * (prefers-reduced-motion: no-preference). Pairs with components/message.js.
+ *
+ * Roles:
+ *   .c-msg--user      right-aligned gold-tinted glass bubble
+ *   .c-msg--assistant left-aligned obsidian card with a crest avatar
+ *   .c-msg--system    centered muted pill, collapsed + expandable
+ */
+
+.c-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  min-width: 0;
+  color: var(--ink);
+}
+
+/* ── Bubble shell ──────────────────────────────────────────────────────── */
+.c-msg__bubble {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  border-radius: var(--r-lg);
+}
+
+/* ── Header (author) ───────────────────────────────────────────────────── */
+.c-msg__head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.c-msg__author {
+  font-family: var(--font-display);
+  font-size: var(--t-sm);
+  letter-spacing: 0.01em;
+  color: var(--ink-muted);
+}
+
+/* ── Body (markdown lives here under `.md`) ────────────────────────────── */
+.c-msg__body {
+  min-width: 0;
+}
+.c-msg__body.md {
+  /* chat measure: let the bubble govern width, not the markdown default */
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   ASSISTANT — obsidian card with crest avatar
+   ════════════════════════════════════════════════════════════════════════ */
+.c-msg--assistant {
+  justify-content: flex-start;
+}
+.c-msg--assistant .c-msg__avatar {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-pill);
+  background: radial-gradient(circle at 50% 35%, var(--bg-raised), var(--bg-surface));
+  border: 1px solid var(--gold-ember);
+  box-shadow: inset 0 0 0 1px rgba(110, 83, 26, 0.18);
+  color: var(--gold);
+  margin-top: 2px;
+}
+.c-msg--assistant .c-msg__bubble {
+  flex: 1 1 auto;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-card);
+}
+.c-msg--assistant .c-msg__author { color: var(--gold); }
+
+/* ════════════════════════════════════════════════════════════════════════
+   USER — right-aligned, gold-tinted glass bubble
+   ════════════════════════════════════════════════════════════════════════ */
+.c-msg--user {
+  justify-content: flex-end;
+  text-align: left;
+}
+.c-msg--user .c-msg__bubble {
+  align-items: flex-start;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--grad-aurum-soft);
+  border: 1px solid var(--gold-ember);
+  backdrop-filter: blur(8px) saturate(130%);
+  -webkit-backdrop-filter: blur(8px) saturate(130%);
+}
+.c-msg--user .c-msg__head { justify-content: flex-end; align-self: flex-end; }
+.c-msg--user .c-msg__author { color: var(--gold-bright); }
+.c-msg--user .c-msg__body { color: var(--ink-bright); }
+
+/* ════════════════════════════════════════════════════════════════════════
+   SYSTEM — centered muted pill, collapsible
+   ════════════════════════════════════════════════════════════════════════ */
+.c-msg--system {
+  justify-content: center;
+}
+.c-msg--system .c-msg__bubble {
+  max-width: min(560px, 100%);
+  padding: 0;
+  background: transparent;
+}
+.c-msg__sys-head {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  align-self: center;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: var(--r-pill);
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline-soft);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.c-msg__sys-head:hover { color: var(--ink-muted); border-color: var(--hairline); }
+.c-msg__sys-label { font-family: var(--font-ui); }
+.c-msg__sys-caret {
+  transform: rotate(90deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+  opacity: 0.7;
+}
+.c-msg--system.is-open .c-msg__sys-caret { transform: rotate(-90deg); }
+.c-msg--system .c-msg__body {
+  margin-top: var(--sp-2);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline-soft);
+  border-left: 2px solid var(--gold-ember);
+  color: var(--ink-muted);
+  font-size: var(--t-sm);
+}
+/* system action bar only when expanded */
+.c-msg--system .c-msg__acts { justify-content: center; }
+.c-msg--system:not(.is-open) .c-msg__acts { display: none; }
+
+/* ════════════════════════════════════════════════════════════════════════
+   FOOTER — tokens + cost (subtle, muted, tabular)
+   ════════════════════════════════════════════════════════════════════════ */
+.c-msg__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-1);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-xs);
+  color: var(--ink-faint);
+}
+.c-msg--user .c-msg__meta { align-self: flex-end; }
+.c-msg__stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.c-msg__stat-icon { color: var(--ink-faint); opacity: 0.85; }
+.c-msg__stat-val { color: var(--ink-muted); }
+.c-msg__meta-cost .c-msg__stat-icon { color: var(--gold-deep); }
+.c-msg__meta-cost .c-msg__stat-val { color: var(--gold); }
+/* synthetic / estimated figures read quieter, with a faint ~ marker */
+.c-msg__stat.is-synthetic .c-msg__stat-val { color: var(--ink-faint); font-style: italic; }
+/* an estimated cost stays gold-tinted but dimmer than a priced one */
+.c-msg__meta-cost.is-synthetic .c-msg__stat-val { color: var(--gold-deep); font-style: italic; }
+.c-msg__stat-mark {
+  color: var(--ink-faint);
+  opacity: 0.7;
+  margin-left: -2px;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   ACTION BAR — revealed on hover/focus, keyboard reachable
+   ════════════════════════════════════════════════════════════════════════ */
+.c-msg__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  margin-top: var(--sp-1);
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.c-msg--user .c-msg__acts { justify-content: flex-end; align-self: flex-end; }
+.c-msg:hover .c-msg__acts,
+.c-msg:focus-within .c-msg__acts {
+  opacity: 1;
+  transform: none;
+}
+.c-msg__act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  color: var(--ink-faint);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.c-msg__act:hover {
+  color: var(--gold-bright);
+  background: var(--bg-raised);
+  border-color: var(--hairline);
+}
+.c-msg__act:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  opacity: 1;
+}
+.c-msg__sys-head:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   TYPING INDICATOR — gold "thinking" shimmer
+   ════════════════════════════════════════════════════════════════════════ */
+.c-msg--typing .c-msg__bubble--typing {
+  flex: 0 0 auto;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--shadow-card);
+}
+.c-msg--typing .c-msg__avatar-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--grad-aurum);
+}
+.c-msg__dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.c-msg__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+  opacity: 0.55;
+}
+/* screen-reader-only "Thinking…" label */
+.c-msg__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Motion (opt-in) ───────────────────────────────────────────────────── */
+@media (prefers-reduced-motion: no-preference) {
+  .c-msg__dots:not(.is-static) .c-msg__dot {
+    animation: c-msg-think 1.2s var(--ease-out) infinite;
+  }
+  .c-msg__dots:not(.is-static) .c-msg__dot:nth-child(2) { animation-delay: 0.16s; }
+  .c-msg__dots:not(.is-static) .c-msg__dot:nth-child(3) { animation-delay: 0.32s; }
+  .c-msg--assistant .c-msg__avatar { transition: box-shadow var(--dur) var(--ease-out); }
+  .c-msg--assistant:hover .c-msg__avatar { box-shadow: var(--glow-gold); }
+}
+@keyframes c-msg-think {
+  0%, 80%, 100% { opacity: 0.4; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+/* reduced-motion: dots rest at a calm steady glow */
+@media (prefers-reduced-motion: reduce) {
+  .c-msg__dot { opacity: 0.7; }
+  .c-msg__acts,
+  .c-msg__act,
+  .c-msg__sys-head,
+  .c-msg__sys-caret { transition: none; }
+}

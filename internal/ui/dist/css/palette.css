@@ -1,1 +1,311 @@
-/* palette.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* palette.css — Aurum command palette (agent 11). Scoped under .c-palette.
+ * Tokens only; all motion gated behind prefers-reduced-motion. The launcher of
+ * an expensive tool: backdrop blur + dim, a gold-rimmed glass modal, molten
+ * highlight on the active row. See DESIGN_SYSTEM.md §1–§3, §9. */
+
+.c-palette {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-palette);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.c-palette[hidden] { display: none; }
+
+/* ── Scrim — dim + blur the world behind ── */
+.c-palette__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 6, 9, 0.62);
+  backdrop-filter: blur(10px) saturate(115%);
+  -webkit-backdrop-filter: blur(10px) saturate(115%);
+}
+
+/* ── Centering frame — lifts the panel into the upper third ── */
+.c-palette__center {
+  position: relative;
+  width: min(640px, calc(100vw - var(--sp-6)));
+  margin-top: 12vh;
+  pointer-events: none;
+}
+
+/* ── The glass panel ── */
+.c-palette__panel {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: min(64vh, 560px);
+  background: var(--glass-strong);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-pop), var(--glow-gold);
+  overflow: hidden;
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+}
+
+/* Gold rim — a hairline of molten light along the panel edge. */
+.c-palette__panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: var(--grad-aurum);
+  opacity: 0.5;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ── Search field ── */
+.c-palette__field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+
+.c-palette__search {
+  flex: none;
+  color: var(--gold);
+  opacity: 0.85;
+}
+
+.c-palette__input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--ink-bright);
+  font-family: var(--font-ui);
+  font-size: var(--t-lg);
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+
+.c-palette__input::placeholder { color: var(--ink-faint); }
+.c-palette__input:focus { outline: none; }
+
+/* Loading spinner on the field while models load. */
+.c-palette__field.is-loading::after {
+  content: "";
+  position: absolute;
+  right: var(--sp-5);
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--hairline);
+  border-top-color: var(--gold);
+}
+
+/* ── Results list ── */
+.c-palette__list {
+  list-style: none;
+  margin: 0;
+  padding: var(--sp-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
+}
+
+.c-palette__list[hidden] { display: none; }
+
+.c-palette__list::-webkit-scrollbar { width: 8px; }
+.c-palette__list::-webkit-scrollbar-thumb {
+  background: var(--hairline);
+  border-radius: var(--r-pill);
+}
+
+/* Group header. */
+.c-palette__group {
+  padding: var(--sp-3) var(--sp-3) var(--sp-1);
+  font-family: var(--font-ui);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* Result row. */
+.c-palette__item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: var(--t-base);
+  user-select: none;
+}
+
+.c-palette__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  color: var(--cyan);
+  background: rgba(65, 224, 208, 0.06);
+}
+
+.c-palette__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Highlighted matched characters. */
+.c-palette__mark {
+  background: none;
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+
+.c-palette__meta {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.c-palette__chev {
+  flex: none;
+  color: var(--ink-faint);
+  font-size: var(--t-sm);
+}
+
+/* Active row — molten gold band. */
+.c-palette__item.is-active {
+  background: var(--grad-aurum-soft);
+  color: var(--ink-bright);
+  box-shadow: inset 0 0 0 1px rgba(217, 180, 90, 0.28);
+}
+
+.c-palette__item.is-active .c-palette__icon {
+  color: var(--gold);
+  background: rgba(217, 180, 90, 0.12);
+}
+
+.c-palette__item.is-active .c-palette__chev { color: var(--gold); }
+
+/* ── Empty state ── */
+.c-palette__empty {
+  padding: var(--sp-6) var(--sp-5);
+  text-align: center;
+  color: var(--ink-faint);
+  font-family: var(--font-ui);
+  font-size: var(--t-sm);
+}
+
+.c-palette__empty[hidden] { display: none; }
+
+/* ── Footer hints ── */
+.c-palette__footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--hairline-soft);
+  background: rgba(13, 14, 19, 0.4);
+  font-family: var(--font-ui);
+  font-size: var(--t-xs);
+  color: var(--ink-faint);
+}
+
+.c-palette__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.c-palette__kbd {
+  display: inline-flex;
+  align-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 var(--sp-2);
+  justify-content: center;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  background: var(--bg-inset);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.c-palette__hintlabel { color: var(--ink-faint); }
+
+/* ── Motion — fade + scale in, gated behind reduced-motion ── */
+@media (prefers-reduced-motion: no-preference) {
+  .c-palette__scrim {
+    opacity: 0;
+    transition: opacity var(--dur) var(--ease-out);
+  }
+  .c-palette__panel {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+    transition:
+      opacity var(--dur) var(--ease-out),
+      transform var(--dur) var(--ease-spring);
+  }
+  .c-palette.is-in .c-palette__scrim { opacity: 1; }
+  .c-palette.is-in .c-palette__panel {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .c-palette.is-out .c-palette__scrim { opacity: 0; }
+  .c-palette.is-out .c-palette__panel {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      transform var(--dur-fast) var(--ease-out);
+  }
+
+  .c-palette__item {
+    transition: background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  }
+
+  .c-palette__field.is-loading::after {
+    animation: c-palette-spin 0.7s linear infinite;
+  }
+}
+
+@keyframes c-palette-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Responsive ── */
+@media (max-width: 720px) {
+  .c-palette__center {
+    width: calc(100vw - var(--sp-4));
+    margin-top: var(--sp-5);
+  }
+  .c-palette__panel { max-height: 80vh; }
+  .c-palette__meta { max-width: 30%; }
+}
