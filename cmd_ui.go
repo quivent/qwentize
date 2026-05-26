@@ -44,10 +44,20 @@ func cmdUI(cfg Config, args []string) error {
 	section("ui — qwentize web interface")
 	kv("serving", uiURL)
 	kv("proxying", name+" "+dim(base))
+	kv("stats", uiURL+"stats"+dim("  (parallel, context window, tok/s)"))
+	kv("bench", uiURL+"bench"+dim("  (?n=128 — measure decode tok/s)"))
 	info(dim("the chat UI replaces the default llama.cpp web UI; Ctrl-C to stop"))
 
+	// /stats + /bench are served locally (computed from the upstream); everything
+	// else falls through to the proxy + embedded app. Registered as exact
+	// patterns so they win over the proxy's "/" catch-all.
+	mux := http.NewServeMux()
+	mux.Handle("/stats", ui.StatsHandler(target, *key))
+	mux.Handle("/bench", ui.BenchHandler(target, *key))
+	mux.Handle("/", ui.Handler(target, *key))
+
 	srv := &http.Server{
-		Handler:           ui.Handler(target, *key),
+		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
 	}
 
