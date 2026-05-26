@@ -106,6 +106,54 @@ transferring, push/pull, llama.cpp optimization.*
 | `tune [--kmax --thresh -n] <gguf>` | sweep `MTP_CHAIN_KMAX` × `MTP_CHAIN_THRESH` and report tok/s (refuses on a head-less model) |
 | `metrics bench <gguf>` / `metrics show` | run `llama-bench`, record pp/tg tok/s to `~/.qwentize/metrics.jsonl`, show history |
 
+### Talk to a running server — the client side
+`talk` is the counterpart to `serve`: it speaks to any OpenAI-compatible
+llama.cpp endpoint (the one `serve` launches, or a remote box). Endpoints are
+**named in config** so you can keep several servers and switch between them —
+`local` (`http://127.0.0.1:8080`, matching `serve`'s defaults) is built in.
+
+| Command | What it does |
+|---|---|
+| `talk ask [-e -s -m --temp --max] <prompt>` | single prompt → streamed answer, **no history** (also reads piped stdin) |
+| `talk chat [-e -s -m]` | interactive multi-turn chat that **keeps context**; in-REPL `/reset`, `/system`, `/model`, `/endpoint`, `/save`, `/exit` |
+| `talk complete [-e --max] <prompt>` | raw native `/completion` (base / MTP models) + reports tok/s |
+| `talk status [-e] [--json]` | health + model + ctx + slots (busy/idle) + kv-cache + request counts |
+| `talk metrics [-e] [--json] [--watch N]` | scrape the server's Prometheus `/metrics` into a table |
+| `talk bench [-e -n -c --max -p] [--json]` | load-test the live server: TTFT, gen tok/s, aggregate throughput, latency p50/p95 |
+| `talk models` / `talk health` | what the endpoint serves / is it up (`/health` + `/props`) |
+| `talk endpoints` | list configured servers (★ = default) |
+| `talk use <name>` | set the default endpoint |
+| `talk add <name> <url>` | add or update an endpoint (e.g. `talk add mac 192.168.1.42:8080`) |
+| `talk rm <name>` | remove an endpoint |
+
+`-e` takes an endpoint name **or** a raw `http(s)://` URL. A bearer key comes
+from `--key` or `$QWENTIZE_API_KEY` (for servers started with `--api-key`).
+`ask` and `chat` are also top-level aliases (`qwentize ask …`, `qwentize chat`).
+
+```bash
+qwentize serve ~/models/q36-Q4_K_M.gguf &        # server side (--metrics/--slots on by default)
+qwentize talk ask "name three primes"            # one-shot, default endpoint
+echo "summarize this" | qwentize talk ask         # pipe a prompt in
+qwentize talk chat -s "You are terse."            # interactive, with a system prompt
+qwentize talk add mac 192.168.1.42:8080           # register the M4's server
+qwentize talk ask -e mac "hello from the mac?"    # target it per-call
+```
+
+`status`, `metrics`, and `bench` are the **observability** side — the numbers a
+custom serving UI wants, all with `--json`:
+
+```bash
+qwentize talk status --json                       # one struct: model, ctx, slots, kv-cache, load
+qwentize talk metrics --watch 2                   # live Prometheus counters, refreshed every 2s
+qwentize talk bench -n 64 -c 8 --max 256 --json   # throughput + TTFT + p50/p95 under concurrency
+```
+
+`metrics`/`status` read the server's Prometheus endpoint, so `serve` enables
+`--metrics` and `--slots` by default (disable with `serve --metrics=false`).
+`bench` drives real streaming chat requests and times them, so it measures the
+*served* path end-to-end (sampling, batching, network) — complementary to the
+offline `metrics bench`, which runs `llama-bench` on a GGUF file in isolation.
+
 ### Train heads & transfer — cross-machine
 | Command | What it does |
 |---|---|
@@ -171,7 +219,9 @@ stages — the M4 trains, this box converts + serves, `transfer` moves the head.
   "convert_py":  "/home/you/llama.cpp/convert_hf_to_gguf.py",
   "base_branch": "origin/socratic-kv-signals",
   "hosts":  { "gh200": "ubuntu@1.2.3.4", "mac": "you@mac.local" },
-  "repos":  { "base35": "Qwen/Qwen3.5-27B", "base36": "Qwen/Qwen3.6-27B" }
+  "repos":  { "base35": "Qwen/Qwen3.5-27B", "base36": "Qwen/Qwen3.6-27B" },
+  "endpoints": { "local": "http://127.0.0.1:8080", "mac": "http://192.168.1.42:8080" },
+  "default_endpoint": "local"
 }
 ```
 

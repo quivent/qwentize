@@ -2,8 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 )
 
 // Config captures the machine-local paths and the cross-machine topology
@@ -19,6 +22,11 @@ type Config struct {
 	HFToken    string            `json:"hf_token"`    // optional; else $HF_TOKEN
 	Hosts      map[string]string `json:"hosts"`       // alias -> ssh target (mac, gh200, ...)
 	Repos      map[string]string `json:"repos"`       // alias -> HF repo id
+
+	// Endpoints names the running servers `qwentize talk` can speak to:
+	// alias -> base URL. DefaultEndpoint picks which one when -e is omitted.
+	Endpoints       map[string]string `json:"endpoints"`
+	DefaultEndpoint string            `json:"default_endpoint"`
 }
 
 func defaultConfig() Config {
@@ -37,6 +45,9 @@ func defaultConfig() Config {
 			"huihui": "huihui-ai/Huihui-Qwen3.5-27B-abliterated",
 			"awqmtp": "j-a-a-a-y/Qwen3.5-27B-AWQ-4bit-retrained-mtp",
 		},
+		// matches the `qwentize serve` defaults (host 127.0.0.1, port 8080).
+		Endpoints:       map[string]string{"local": "http://127.0.0.1:8080"},
+		DefaultEndpoint: "local",
 	}
 }
 
@@ -76,4 +87,34 @@ func (c Config) buildBin(name string) string {
 // serverBin returns the upstream llama-server path.
 func (c Config) serverBin() string {
 	return filepath.Join(c.LlamaCpp, "build", "bin", "llama-server")
+}
+
+// endpoint resolves a server selector to a (name, baseURL). The selector is an
+// endpoint alias, a raw http(s) URL (used verbatim), or "" — which falls back
+// to DefaultEndpoint, then to "local".
+func (c Config) endpoint(sel string) (name, base string, err error) {
+	if strings.HasPrefix(sel, "http://") || strings.HasPrefix(sel, "https://") {
+		return sel, strings.TrimRight(sel, "/"), nil
+	}
+	if sel == "" {
+		sel = c.DefaultEndpoint
+	}
+	if sel == "" {
+		sel = "local"
+	}
+	url, ok := c.Endpoints[sel]
+	if !ok {
+		return "", "", fmt.Errorf("unknown endpoint %q — see `qwentize talk endpoints`, add one with `qwentize talk add %s <url>`", sel, sel)
+	}
+	return sel, strings.TrimRight(url, "/"), nil
+}
+
+// endpointNames returns the configured endpoint aliases, sorted.
+func (c Config) endpointNames() []string {
+	names := make([]string, 0, len(c.Endpoints))
+	for n := range c.Endpoints {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
 }

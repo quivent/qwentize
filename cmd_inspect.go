@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"syscall"
 
 	"github.com/quivent/qwentize/internal/gguf"
 )
@@ -234,12 +233,4 @@ func meminfo() (total, avail int64, ok bool) {
 		}
 	}
 	return total, avail, total > 0
-}
-
-func diskFree(path string) (int64, bool) {
-	var st syscall.Statfs_t
-	if err := syscall.Statfs(path, &st); err != nil {
-		return 0, false
-	}
-	return int64(st.Bavail) * int64(st.Bsize), true
 }

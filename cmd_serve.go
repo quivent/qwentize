@@ -22,6 +22,8 @@ func cmdServe(cfg Config, args []string) error {
 	fa := fs.Bool("fa", true, "flash attention")
 	kvq := fs.String("kvq", "", "KV cache quant (e.g. q8_0) — saves VRAM for bigger ctx")
 	np := fs.Int("np", 1, "parallel slots (continuous batching)")
+	metrics := fs.Bool("metrics", true, "expose Prometheus /metrics (for `qwentize talk metrics/status`)")
+	slots := fs.Bool("slots", true, "expose /slots for per-slot status (for `qwentize talk status`)")
 	_ = fs.Parse(args)
 	if fs.NArg() < 1 {
 		return fmt.Errorf("usage: qwentize serve [--ngl 99 --ctx 8192 --fa --kvq q8_0 --np N] <model.gguf>")
@@ -42,6 +44,12 @@ func cmdServe(cfg Config, args []string) error {
 	}
 	if *kvq != "" {
 		cmd = append(cmd, "--cache-type-k", *kvq, "--cache-type-v", *kvq)
+	}
+	if *metrics {
+		cmd = append(cmd, "--metrics")
+	}
+	if *slots {
+		cmd = append(cmd, "--slots")
 	}
 	section(fmt.Sprintf("serve %s on %s:%d", model, *host, *port))
 	return run(nil, cfg.serverBin(), cmd...)
