@@ -1,0 +1,16 @@
+[Unit]
+Description=qwentize llama-server — Qwen3.6-27B-Q4_K_M on :8080 (ngram-cache spec)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Exact command the box was already running (CUDA libs resolve via the binary's
+# rpath + /usr/local/cuda + /usr/lib/wsl/lib — no LD_LIBRARY_PATH needed).
+ExecStart=/home/moest/llama.cpp/build/bin/llama-server -m /home/moest/models/Qwen3.6-27B-Q4_K_M.gguf -ngl 99 -c 8192 --host 0.0.0.0 --port 8080 --no-warmup --reasoning off --spec-type ngram-cache --spec-draft-n-max 16
+Restart=always
+RestartSec=5
+# 16 GB model load + CUDA init can take a bit; don't let systemd give up early.
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target
