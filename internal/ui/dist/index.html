@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="aurum">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="description" content="qwentize — the private terminal for appreciating intelligence." />
+  <title>qwentize</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="css/main.css" />
+</head>
+<body>
+  <!-- Ambient generative background (agent 1) renders into this canvas, behind all. -->
+  <canvas id="fx-aurum" class="fx-aurum" aria-hidden="true"></canvas>
+
+  <!-- App shell mounts here (agent 10). Topbar / rail / #view-root / ticker dock. -->
+  <div id="app" class="app-shell" aria-busy="true"></div>
+
+  <!-- Overlays -->
+  <div id="palette-root"></div>   <!-- ⌘K command palette (agent 11) -->
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="false"></div>
+
+  <noscript style="display:block;padding:2rem;color:#D8D5CC;font-family:system-ui">
+    qwentize ui requires JavaScript. Or use the terminal client: <code>qwentize talk chat</code>.
+  </noscript>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

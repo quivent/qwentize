@@ -37,6 +37,8 @@ func cmdTalk(cfg Config, args []string) error {
 		return talkModels(cfg, rest)
 	case "health", "ping":
 		return talkHealth(cfg, rest)
+	case "open", "web", "ui":
+		return talkOpen(cfg, rest)
 	case "endpoints", "ls":
 		return talkEndpoints(cfg, rest)
 	case "use":
@@ -62,6 +64,7 @@ func talkUsage() {
 		{"complete <prompt>", "raw native /completion (base models, MTP) + tok/s"},
 		{"models", "list models the endpoint is serving"},
 		{"health", "is the endpoint up? (GET /health, /props)"},
+		{"open", "open the server's built-in web chat UI in your browser"},
 		{"", ""},
 		{"endpoints", "list configured servers (★ = default)"},
 		{"use <name>", "set the default endpoint"},

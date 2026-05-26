@@ -53,7 +53,7 @@ func serverUsage() {
 	rows := [][2]string{
 		{"status", "health + model + ctx + slots (busy/idle) + kv-cache + request counts"},
 		{"metrics", "scrape the server's Prometheus /metrics (--watch N to refresh)"},
-		{"bench", "load-test it: TTFT, gen tok/s, aggregate throughput, latency p50/p95"},
+		{"bench", "load-test it: TTFT, decode tok/s, aggregate throughput, latency p50/p95"},
 	}
 	for _, r := range rows {
 		fmt.Printf("  %s%-9s%s %s│%s %s\n", cBold, r[0], cReset, cCyan, cReset, r[1])
@@ -266,26 +266,26 @@ type benchResult struct {
 }
 
 type benchSummary struct {
-	Endpoint       string  `json:"endpoint"`
-	URL            string  `json:"url"`
-	Requests       int     `json:"requests"`
-	Concurrency    int     `json:"concurrency"`
-	Completed      int     `json:"completed"`
-	Failures       int     `json:"failures"`
-	WallSeconds    float64 `json:"wall_seconds"`
-	RequestsPerSec float64 `json:"requests_per_sec"`
-	TotalTokens    int     `json:"total_tokens"`
-	AggregateTokps float64 `json:"aggregate_tok_per_sec"`
-	GenTokpsMean   float64 `json:"gen_tok_per_sec_mean"`
-	TTFTmsMean     float64 `json:"ttft_ms_mean"`
-	TTFTmsP50      float64 `json:"ttft_ms_p50"`
-	TTFTmsP95      float64 `json:"ttft_ms_p95"`
-	LatencyMsP50   float64 `json:"latency_ms_p50"`
-	LatencyMsP95   float64 `json:"latency_ms_p95"`
+	Endpoint        string  `json:"endpoint"`
+	URL             string  `json:"url"`
+	Requests        int     `json:"requests"`
+	Concurrency     int     `json:"concurrency"`
+	Completed       int     `json:"completed"`
+	Failures        int     `json:"failures"`
+	WallSeconds     float64 `json:"wall_seconds"`
+	RequestsPerSec  float64 `json:"requests_per_sec"`
+	TotalTokens     int     `json:"total_tokens"`
+	AggregateTokps  float64 `json:"aggregate_tok_per_sec"`   // sum across all streams ÷ wall
+	DecodeTokpsMean float64 `json:"decode_tok_per_sec_mean"` // per stream, excludes prefill/TTFT
+	TTFTmsMean      float64 `json:"ttft_ms_mean"`
+	TTFTmsP50       float64 `json:"ttft_ms_p50"`
+	TTFTmsP95       float64 `json:"ttft_ms_p95"`
+	LatencyMsP50    float64 `json:"latency_ms_p50"`
+	LatencyMsP95    float64 `json:"latency_ms_p95"`
 }
 
-func talkBench(cfg Config, args []string) error {
-	fs := flag.NewFlagSet("talk bench", flag.ExitOnError)
+func srvBench(cfg Config, args []string) error {
+	fs := flag.NewFlagSet("server bench", flag.ExitOnError)
 	ep := fs.String("e", "", "endpoint name or URL")
 	key := fs.String("key", os.Getenv("QWENTIZE_API_KEY"), "bearer API key")
 	model := fs.String("m", "", "model name (server default if empty)")
@@ -352,8 +352,11 @@ func talkBench(cfg Config, args []string) error {
 		fmt.Print("\r\033[K") // clear the progress line
 	}
 
-	// aggregate the successful runs.
-	var ttfts, totals, genTps []float64
+	// aggregate the successful runs. decode rate excludes the prefill: the
+	// first token lands at TTFT, the remaining (tokens-1) are produced in
+	// (total-ttft), so decode = (tokens-1)/(total-ttft). Dividing by total
+	// instead would fold prefill latency into the rate and understate it.
+	var ttfts, totals, decTps []float64
 	totalTokens, fails := 0, 0
 	for _, r := range results {
 		if r.err != nil {
@@ -363,28 +366,28 @@ func talkBench(cfg Config, args []string) error {
 		totalTokens += r.tokens
 		ttfts = append(ttfts, float64(r.ttft.Microseconds())/1000)
 		totals = append(totals, float64(r.total.Microseconds())/1000)
-		if r.total > 0 {
-			genTps = append(genTps, float64(r.tokens)/r.total.Seconds())
+		if decode := r.total - r.ttft; decode > 0 && r.tokens > 1 {
+			decTps = append(decTps, float64(r.tokens-1)/decode.Seconds())
 		}
 	}
 	ok := *n - fails
 	sum := benchSummary{
-		Endpoint:       name,
-		URL:            base,
-		Requests:       *n,
-		Concurrency:    *conc,
-		Completed:      ok,
-		Failures:       fails,
-		WallSeconds:    wall.Seconds(),
-		RequestsPerSec: float64(ok) / wall.Seconds(),
-		TotalTokens:    totalTokens,
-		AggregateTokps: float64(totalTokens) / wall.Seconds(),
-		GenTokpsMean:   mean(genTps),
-		TTFTmsMean:     mean(ttfts),
-		TTFTmsP50:      pct(ttfts, 50),
-		TTFTmsP95:      pct(ttfts, 95),
-		LatencyMsP50:   pct(totals, 50),
-		LatencyMsP95:   pct(totals, 95),
+		Endpoint:        name,
+		URL:             base,
+		Requests:        *n,
+		Concurrency:     *conc,
+		Completed:       ok,
+		Failures:        fails,
+		WallSeconds:     wall.Seconds(),
+		RequestsPerSec:  float64(ok) / wall.Seconds(),
+		TotalTokens:     totalTokens,
+		AggregateTokps:  float64(totalTokens) / wall.Seconds(),
+		DecodeTokpsMean: mean(decTps),
+		TTFTmsMean:      mean(ttfts),
+		TTFTmsP50:       pct(ttfts, 50),
+		TTFTmsP95:       pct(ttfts, 95),
+		LatencyMsP50:    pct(totals, 50),
+		LatencyMsP95:    pct(totals, 95),
 	}
 
 	if *asJSON {
@@ -393,8 +396,8 @@ func talkBench(cfg Config, args []string) error {
 	fmt.Println()
 	kv("completed", fmt.Sprintf("%d ok · %d failed", sum.Completed, sum.Failures))
 	kv("wall time", fmt.Sprintf("%.2fs", sum.WallSeconds))
-	kv("throughput", fmt.Sprintf("%.1f tok/s aggregate · %.1f req/s", sum.AggregateTokps, sum.RequestsPerSec))
-	kv("gen tok/s", fmt.Sprintf("%.1f mean per request", sum.GenTokpsMean))
+	kv("decode tok/s", fmt.Sprintf("%.1f mean per stream (excl. prefill)", sum.DecodeTokpsMean))
+	kv("throughput", fmt.Sprintf("%.1f tok/s aggregate (all streams) · %.1f req/s", sum.AggregateTokps, sum.RequestsPerSec))
 	kv("TTFT", fmt.Sprintf("%.0f ms mean · %.0f p50 · %.0f p95", sum.TTFTmsMean, sum.TTFTmsP50, sum.TTFTmsP95))
 	kv("latency", fmt.Sprintf("%.0f ms p50 · %.0f p95", sum.LatencyMsP50, sum.LatencyMsP95))
 	if fails > 0 {

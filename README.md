@@ -117,9 +117,6 @@ llama.cpp endpoint (the one `serve` launches, or a remote box). Endpoints are
 | `talk ask [-e -s -m --temp --max] <prompt>` | single prompt → streamed answer, **no history** (also reads piped stdin) |
 | `talk chat [-e -s -m]` | interactive multi-turn chat that **keeps context**; in-REPL `/reset`, `/system`, `/model`, `/endpoint`, `/save`, `/exit` |
 | `talk complete [-e --max] <prompt>` | raw native `/completion` (base / MTP models) + reports tok/s |
-| `talk status [-e] [--json]` | health + model + ctx + slots (busy/idle) + kv-cache + request counts |
-| `talk metrics [-e] [--json] [--watch N]` | scrape the server's Prometheus `/metrics` into a table |
-| `talk bench [-e -n -c --max -p] [--json]` | load-test the live server: TTFT, gen tok/s, aggregate throughput, latency p50/p95 |
 | `talk models` / `talk health` | what the endpoint serves / is it up (`/health` + `/props`) |
 | `talk endpoints` | list configured servers (★ = default) |
 | `talk use <name>` | set the default endpoint |
@@ -139,16 +136,26 @@ qwentize talk add mac 192.168.1.42:8080           # register the M4's server
 qwentize talk ask -e mac "hello from the mac?"    # target it per-call
 ```
 
-`status`, `metrics`, and `bench` are the **observability** side — the numbers a
-custom serving UI wants, all with `--json`:
+### Observe a running server — `server` (status / metrics / bench)
+`talk` *converses* with a server; `server` *observes* one — the numbers a custom
+serving UI wants, all with `--json`. (`status`/`metrics` are top-level names
+already taken by local-model status and the offline llama-bench history, so the
+live ones live under `server`; `bench` is also exposed top-level since it's free.)
+
+| Command | What it does |
+|---|---|
+| `server status [-e] [--json]` | health + model + ctx + slots (busy/idle) + kv-cache + request counts |
+| `server metrics [-e] [--json] [--watch N]` | scrape the server's Prometheus `/metrics` into a table |
+| `server bench [-e -n -c --max -p] [--json]` | load-test it: TTFT, gen tok/s, aggregate throughput, latency p50/p95 |
+| `bench …` | top-level alias for `server bench` |
 
 ```bash
-qwentize talk status --json                       # one struct: model, ctx, slots, kv-cache, load
-qwentize talk metrics --watch 2                   # live Prometheus counters, refreshed every 2s
-qwentize talk bench -n 64 -c 8 --max 256 --json   # throughput + TTFT + p50/p95 under concurrency
+qwentize server status --json                     # one struct: model, ctx, slots, kv-cache, load
+qwentize server metrics --watch 2                 # live Prometheus counters, refreshed every 2s
+qwentize bench -n 64 -c 8 --max 256 --json        # throughput + TTFT + p50/p95 under concurrency
 ```
 
-`metrics`/`status` read the server's Prometheus endpoint, so `serve` enables
+`status`/`metrics` read the server's Prometheus endpoint, so `serve` enables
 `--metrics` and `--slots` by default (disable with `serve --metrics=false`).
 `bench` drives real streaming chat requests and times them, so it measures the
 *served* path end-to-end (sampling, batching, network) — complementary to the
