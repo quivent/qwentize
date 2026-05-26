@@ -1,1 +1,372 @@
-/* spec.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* spec.css — "Quiver", the MTP speculative-decoding showcase. All selectors
+ * scoped under .v-spec. Tokens only (no hardcoded hex). Animation-heavy view:
+ * every motion is gated behind prefers-reduced-motion with a calm static rest
+ * state. Owned by the spec view's subagent; do not edit other modules. */
+
+.v-spec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: var(--sp-6);
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.v-spec__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.v-spec__title {
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  color: var(--ink-bright);
+  line-height: 1.05;
+}
+.v-spec__tagline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+.v-spec__arrow {
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-shadow: var(--glow-gold);
+}
+.v-spec__headmeta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-spec__livechip { white-space: nowrap; }
+
+/* ── Section / card titles ────────────────────────────────────────────── */
+.v-spec__cardtitle,
+.v-spec__stagetitle {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  color: var(--ink-bright);
+}
+.v-spec__cardsub {
+  font-size: var(--t-sm);
+  margin-top: var(--sp-1);
+}
+.v-spec__code {
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  color: var(--gold);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-sm);
+  padding: 1px var(--sp-1);
+}
+
+/* ── The signature stage / canvas ─────────────────────────────────────── */
+.v-spec__stage {
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.v-spec__stagehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.v-spec__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+}
+.v-spec__legitem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  letter-spacing: 0.02em;
+}
+.v-spec__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-pill);
+  display: inline-block;
+}
+.v-spec__legitem.is-draft .v-spec__dot { background: var(--gold); }
+.v-spec__legitem.is-accept .v-spec__dot { background: var(--jade); box-shadow: var(--glow-jade); }
+.v-spec__legitem.is-reject .v-spec__dot { background: var(--loss); }
+
+.v-spec__canvaswrap {
+  position: relative;
+  width: 100%;
+  height: 280px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 140% at 8% 50%, rgba(217, 180, 90, 0.06) 0%, transparent 55%),
+    var(--bg-inset);
+  border: 1px solid var(--hairline);
+}
+.v-spec__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.v-spec__caption {
+  font-size: var(--t-xs);
+  max-width: 62ch;
+  line-height: 1.5;
+}
+
+/* ── Static fallback diagram (reduced-motion) ─────────────────────────── */
+.v-spec__static {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+}
+.v-spec__staticsvg { width: 100%; height: 100%; max-width: 520px; }
+.v-spec__staticverify {
+  stroke: var(--cyan);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+  opacity: 0.7;
+}
+.v-spec__staticshaft { stroke-width: 2; stroke-linecap: round; }
+.v-spec__staticshaft.is-accept { stroke: var(--gold); }
+.v-spec__staticshaft.is-reject { stroke: var(--loss); opacity: 0.5; }
+.v-spec__statichead.is-accept { fill: var(--jade); }
+.v-spec__statichead.is-reject { fill: var(--loss); opacity: 0.5; }
+.v-spec__staticland { fill: var(--jade); filter: drop-shadow(0 0 6px rgba(74, 222, 128, 0.6)); }
+.v-spec__staticdrop { stroke: var(--loss); stroke-width: 1.5; opacity: 0.55; }
+.v-spec__staticlbl {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.v-spec__staticlbl.is-verify { fill: var(--cyan); }
+.v-spec__staticlbl.is-land { fill: var(--jade); }
+
+/* ── Gauges row ───────────────────────────────────────────────────────── */
+.v-spec__gauges {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-4);
+}
+.v-spec__gauge {
+  padding: var(--sp-4) var(--sp-4) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-spec__gauge .viz-gauge { width: 100%; max-width: 240px; }
+.v-spec__gaugesub {
+  font-size: var(--t-xs);
+  text-align: center;
+  line-height: 1.4;
+  max-width: 30ch;
+}
+
+/* ── Split layouts ────────────────────────────────────────────────────── */
+.v-spec__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-5);
+  align-items: stretch;
+}
+.v-spec__split > .card {
+  padding: var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* ── Accepted vs rejected stream ──────────────────────────────────────── */
+.v-spec__streamhead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.v-spec__counts {
+  display: flex;
+  gap: var(--sp-5);
+}
+.v-spec__count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.v-spec__countlbl {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.v-spec__bignum {
+  font-family: var(--font-mono);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 1.1;
+}
+.v-spec__stream .viz-stream { width: 100%; margin-top: var(--sp-2); }
+
+/* ── Chain controls ───────────────────────────────────────────────────── */
+.v-spec__knobs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-4);
+  margin-top: var(--sp-2);
+}
+.v-spec__knob {
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  padding: var(--sp-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-spec__knobtop {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.v-spec__knobname {
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+.v-spec__knobval {
+  font-family: var(--font-mono);
+  font-size: var(--t-2xl);
+  font-weight: 600;
+  line-height: 1;
+}
+.v-spec__knobsub {
+  font-size: var(--t-sm);
+}
+.v-spec__knobexplain {
+  font-size: var(--t-xs);
+  line-height: 1.5;
+}
+.v-spec__tradeoff {
+  font-size: var(--t-xs);
+  line-height: 1.5;
+  margin-top: auto;
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--hairline-soft);
+}
+
+/* ── Tune heatmap ─────────────────────────────────────────────────────── */
+.v-spec__tunehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.v-spec__tune .viz-heat {
+  width: 100%;
+  max-width: 360px;
+  margin: var(--sp-2) auto 0;
+}
+.v-spec__peak {
+  font-size: var(--t-sm);
+  text-align: center;
+}
+.v-spec__peak strong {
+  font-family: var(--font-mono);
+  margin: 0 var(--sp-1);
+}
+
+/* ── Explainer → money ────────────────────────────────────────────────── */
+.v-spec__explainbody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.v-spec__explainbody p {
+  font-size: var(--t-sm);
+  line-height: 1.65;
+  color: var(--ink);
+}
+.v-spec__moneyrow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-3);
+  margin-top: auto;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--hairline-soft);
+}
+.v-spec__money {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  align-items: flex-start;
+}
+.v-spec__moneyval {
+  font-family: var(--font-mono);
+  font-size: var(--t-xl);
+  font-weight: 600;
+  line-height: 1.1;
+}
+.v-spec__moneylbl {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+}
+
+/* ── Responsive ───────────────────────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .v-spec__gauges { grid-template-columns: 1fr; }
+  .v-spec__split { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .v-spec { padding: var(--sp-4); }
+  .v-spec__canvaswrap { height: 220px; }
+  .v-spec__knobs { grid-template-columns: 1fr; }
+  .v-spec__moneyrow { grid-template-columns: 1fr; gap: var(--sp-2); }
+  .v-spec__counts { gap: var(--sp-4); }
+}
+
+/* ── Motion — the arrow shimmer is the only CSS animation; gate it. The
+ * canvas drives its own loop in JS (and yields to the static diagram under
+ * reduced-motion), so here we only animate the header arrow's glow. ──── */
+@media (prefers-reduced-motion: no-preference) {
+  .v-spec__arrow {
+    animation: v-spec-arrow-pulse 3.2s var(--ease-out) infinite;
+  }
+  .v-spec__legitem.is-accept .v-spec__dot {
+    animation: v-spec-dot-breathe 2.6s var(--ease-out) infinite;
+  }
+}
+@keyframes v-spec-arrow-pulse {
+  0%, 100% { opacity: 0.78; text-shadow: 0 0 6px rgba(217, 180, 90, 0.18); }
+  50% { opacity: 1; text-shadow: var(--glow-gold); }
+}
+@keyframes v-spec-dot-breathe {
+  0%, 100% { box-shadow: 0 0 2px rgba(74, 222, 128, 0.4); }
+  50% { box-shadow: var(--glow-jade); }
+}

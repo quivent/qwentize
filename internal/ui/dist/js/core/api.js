@@ -162,20 +162,28 @@ export const api = {
     return { text, tokPerSec };
   },
 
-  async models() { const r = await jsonFetch("/v1/models"); const j = await r.json(); return j.data || []; },
-  async health() { try { const r = await jsonFetch("/health"); const j = await r.json(); return { status: j.status || "ok", model: j.model || "" }; } catch (e) { return { status: "down", model: "", error: e.message }; } },
-  async props() { const r = await jsonFetch("/props"); return r.json(); },
-  async slots() { const r = await jsonFetch("/slots"); return r.json(); },
+  async models() { const r = await getWithRetry("/v1/models"); const j = await r.json(); return Array.isArray(j?.data) ? j.data : []; },
+  async health() {
+    try { const r = await getWithRetry("/health"); const j = await r.json(); return { status: j.status || "ok", model: j.model || "" }; }
+    catch (e) { if (isAbort(e)) throw e; return { status: "down", model: "", error: e.message }; }
+  },
+  async props() { const r = await getWithRetry("/props"); return r.json(); },
+  async slots() { const r = await getWithRetry("/slots"); return r.json(); },
 
-  // Prometheus text -> { metric_name: number } (last value wins; labels ignored)
+  // Prometheus text -> { metric_name: number } (last value wins; labels ignored).
+  // Tolerant: skips comments/blank lines, ignores +Inf/-Inf/NaN, accepts label
+  // blocks containing escaped quotes/braces, and silently drops unparsable rows.
   async metrics() {
-    const r = await jsonFetch("/metrics");
+    const r = await getWithRetry("/metrics");
     const txt = await r.text();
     const out = {};
-    for (const line of txt.split("\n")) {
-      if (!line || line.startsWith("#")) continue;
-      const m = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{[^}]*\})?\s+([-\d.eE+]+)/);
-      if (m) out[m[1]] = parseFloat(m[2]);
+    for (let line of txt.split("\n")) {
+      line = line.trim();
+      if (!line || line[0] === "#") continue;
+      const m = line.match(/^([a-zA-Z_:][a-zA-Z0-9_:]*)(?:\{.*\})?\s+([-+]?[\d.]+(?:[eE][-+]?\d+)?|[-+]?Inf|NaN)\b/);
+      if (!m) continue;
+      const v = parseFloat(m[2]);   // Inf/NaN -> NaN here; callers ignore non-finite
+      if (Number.isFinite(v)) out[m[1]] = v;
     }
     return out;
   },

@@ -1,1 +1,493 @@
-/* economy.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* economy.css — "Mint": the token economy of qwentize. TOKENS ARE CURRENCY;
+ * a faster decoder is YIELD. Molten gold over obsidian, restrained luxury:
+ * the hero readouts feel premium (large, gold, glowing); the dock ticker
+ * (.c-hud) stays compact and glanceable. Every selector scoped under
+ * .v-economy (the view) or .c-hud (the dock HUD); tokens only, no hardcoded
+ * hex; tabular figures; all motion gated by prefers-reduced-motion.
+ * (DESIGN_SYSTEM.md §1–§3, §9.) Owns ONLY this file. */
+
+.v-economy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-5) var(--sp-10);
+}
+
+/* ════════ HERO — session spend + the MTP-yield star ═════════════════════ */
+.v-economy__hero {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: var(--sp-5);
+  align-items: stretch;
+}
+
+/* shared crest row (eyebrow + icon) atop each hero card */
+.v-economy__crest {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-economy__crest-icon { color: var(--gold); flex: none; }
+.v-economy__yield-crest-icon { color: var(--jade); flex: none; }
+
+.v-economy__eyebrow {
+  font-size: var(--t-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-economy__eyebrow--jade { color: var(--jade); }
+
+/* ── primary card: session spend ── */
+.v-economy__cost {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+}
+/* a faint molten wash in the corner — wealth, restrained */
+.v-economy__cost::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--grad-aurum-soft);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.v-economy__cost > * { position: relative; }
+
+.v-economy__hero-figrow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.v-economy__hero-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-display);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--gold-bright);
+  text-shadow: var(--glow-gold);
+}
+.v-economy__hero-sub {
+  font-size: var(--t-sm);
+  max-width: 52ch;
+  line-height: 1.55;
+}
+
+/* ── secondary stat strip under the spend figure ── */
+.v-economy__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+  margin-top: var(--sp-2);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--hairline);
+}
+.v-economy__stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.v-economy__stat-label {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-economy__stat-icon { color: var(--gold-deep); flex: none; }
+.v-economy__stat-figrow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-1);
+}
+.v-economy__stat-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  letter-spacing: -0.02em;
+  color: var(--ink-bright);
+  line-height: 1.1;
+}
+.v-economy__stat-unit {
+  font-size: var(--t-xs);
+  color: var(--ink-faint);
+}
+
+/* ── STAR card: dollars realized by MTP speculative decoding (jade) ── */
+.v-economy__yield {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  border-color: var(--jade-deep);
+  background:
+    radial-gradient(140% 100% at 100% 0%, rgba(74, 222, 128, 0.10), transparent 60%),
+    var(--bg-raised);
+}
+.v-economy__yield-figrow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.v-economy__yield-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--jade);
+}
+.v-economy__yield.is-live .v-economy__yield-figure { text-shadow: var(--glow-jade); }
+.v-economy__yield-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
+  background: rgba(74, 222, 128, 0.08);
+  border: 1px solid var(--jade-deep);
+  color: var(--jade);
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+.v-economy__yield-pct { font-variant-numeric: tabular-nums; }
+.v-economy__yield-sub {
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+  max-width: 44ch;
+  line-height: 1.55;
+}
+/* a gentle living halo when the yield is real + positive */
+.v-economy__yield.is-live { border-color: var(--jade); }
+@media (prefers-reduced-motion: no-preference) {
+  .v-economy__yield.is-live::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    background: radial-gradient(circle at 50% 50%, rgba(74, 222, 128, 0.10), transparent 65%);
+    pointer-events: none;
+    animation: vEconomyYieldBreathe 6s var(--ease-out) infinite;
+  }
+}
+@keyframes vEconomyYieldBreathe {
+  0%, 100% { opacity: 0.35; transform: scale(0.96); }
+  50%      { opacity: 0.8;  transform: scale(1.04); }
+}
+
+/* ════════ Explainer — honesty banner when synthetic / zero ══════════════ */
+.v-economy__explainer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  border-radius: var(--r-lg);
+}
+.v-economy__explainer.is-demo {
+  border-style: dashed;
+  border-color: var(--gold-ember);
+  background: rgba(217, 180, 90, 0.05);
+}
+.v-economy__explainer-icon {
+  color: var(--gold-deep);
+  flex: none;
+  margin-top: 2px;
+}
+.v-economy__explainer.is-demo .v-economy__explainer-icon { color: var(--gold); }
+.v-economy__explainer-text {
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+/* ════════ Panel grid (flow · stream · burn · pricing) ═══════════════════ */
+.v-economy__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.v-economy__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+
+/* ── panel head (icon + title + sub + optional demo chip) ── */
+.v-economy__panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-economy__panel-titlewrap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-economy__panel-icon { color: var(--gold); flex: none; }
+.v-economy__panel-title {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  letter-spacing: -0.01em;
+  color: var(--ink-bright);
+  flex: 1;
+  min-width: 0;
+}
+.v-economy__panel-sub {
+  font-size: var(--t-sm);
+  max-width: 56ch;
+  line-height: 1.5;
+}
+
+/* ── wealth-flow container ── */
+.v-economy__flow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+  padding: var(--sp-2) 0;
+  overflow: hidden;
+}
+.v-economy__flow > * { max-width: 100%; height: auto; }
+.v-economy__flow-demo { margin-left: auto; }
+
+/* ── cost-over-time stream container + legend ── */
+.v-economy__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.v-economy__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-economy__legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--ink-faint);
+  flex: none;
+}
+.v-economy__legend-dot.is-jade { background: var(--jade); box-shadow: var(--glow-jade); }
+.v-economy__legend-dot.is-gold { background: var(--gold); box-shadow: var(--glow-gold); }
+.v-economy__legend-dot.is-cyan { background: var(--cyan); box-shadow: var(--glow-cyan); }
+.v-economy__legend-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-economy__stream {
+  display: flex;
+  justify-content: center;
+  min-height: 130px;
+  overflow: hidden;
+}
+.v-economy__stream > * { max-width: 100%; height: auto; }
+
+/* ── burn-rate projection cards ── */
+.v-economy__burn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.v-economy__burn-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  text-align: center;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.v-economy__burn-card:hover { border-color: var(--gold-ember); }
+.v-economy__burn-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-economy__burn-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+  color: var(--gold-bright);
+  line-height: 1.1;
+}
+.v-economy__burn-sub {
+  font-size: var(--t-xs);
+  color: var(--ink-faint);
+}
+.v-economy__burn-foot {
+  font-size: var(--t-xs);
+  line-height: 1.5;
+}
+.v-economy__burn-note { font-variant-numeric: tabular-nums; }
+
+/* ════════ Pricing editor ════════════════════════════════════════════════ */
+.v-economy__price-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.v-economy__price-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.v-economy__price-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-economy__price-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.v-economy__price-input-wrap:focus-within {
+  border-color: var(--gold-deep);
+  box-shadow: var(--glow-gold);
+}
+.v-economy__price-prefix {
+  color: var(--gold-deep);
+  font-family: var(--font-mono);
+  font-size: var(--t-base);
+  flex: none;
+}
+.v-economy__price-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--ink-bright);
+  font-family: var(--font-mono);
+  font-size: var(--t-base);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  -moz-appearance: textfield;
+}
+.v-economy__price-input::-webkit-outer-spin-button,
+.v-economy__price-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.v-economy__price-suffix {
+  color: var(--ink-faint);
+  font-size: var(--t-xs);
+  white-space: nowrap;
+  flex: none;
+}
+
+.v-economy__presets {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.v-economy__presets-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-right: var(--sp-1);
+}
+.v-economy__preset {
+  font-size: var(--t-sm);
+  padding: var(--sp-1) var(--sp-3);
+  gap: var(--sp-1);
+}
+.v-economy__preset:hover { border-color: var(--gold-ember); color: var(--gold-bright); }
+
+/* ════════ Responsive ════════════════════════════════════════════════════ */
+@media (max-width: 980px) {
+  .v-economy__hero { grid-template-columns: 1fr; }
+  .v-economy__grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .v-economy { padding: var(--sp-4) var(--sp-3) var(--sp-8); }
+  .v-economy__hero-figure { font-size: var(--t-3xl); }
+  .v-economy__stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v-economy__burn-grid { grid-template-columns: 1fr; }
+  .v-economy__price-grid { grid-template-columns: 1fr; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   .c-hud — the always-visible dock ticker. Compact, glanceable: a single
+   stacked column of live tok/s · spend · MTP-saved, mounted into .app-dock.
+   ════════════════════════════════════════════════════════════════════════ */
+.c-hud {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  background: var(--bg-surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+}
+
+.c-hud__row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-1);
+  color: var(--ink-muted);
+}
+.c-hud__icon { flex: none; color: currentColor; }
+
+/* tone the icon + figure per row, keeping labels calm/muted */
+.c-hud__row.is-cyan .c-hud__icon,
+.c-hud__row.is-cyan .c-hud__figure { color: var(--cyan); }
+.c-hud__row.is-gold .c-hud__icon,
+.c-hud__row.is-gold .c-hud__figure { color: var(--gold-bright); }
+.c-hud__row.is-jade .c-hud__icon,
+.c-hud__row.is-jade .c-hud__figure { color: var(--jade); }
+
+.c-hud__cell {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+}
+.c-hud__label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.c-hud__figure {
+  font-family: var(--font-mono);
+  font-size: var(--t-base);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-bright);
+  line-height: 1;
+}
+
+.c-hud__sep {
+  height: 1px;
+  background: var(--hairline);
+  margin: 0 var(--sp-1);
+}

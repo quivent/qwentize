@@ -1,1 +1,430 @@
-/* ledger.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* ledger.css — "Ledger": training runs as investments. A private wealth
+ * statement — hairline rules, tabular figures, generous negative space, molten
+ * gold over obsidian. Every selector scoped under .v-ledger; tokens only; all
+ * motion gated by prefers-reduced-motion. (DESIGN_SYSTEM.md §1–§3, §9.) */
+
+.v-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-5) var(--sp-10);
+}
+
+/* ════════ Portfolio summary band ════════════════════════════════════════ */
+.v-ledger__summary {
+  padding: var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.v-ledger__summary-crest {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-ledger__crest-icon { color: var(--gold); }
+.v-ledger__eyebrow {
+  font-size: var(--t-xs);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.v-ledger__summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 200px;
+  gap: var(--sp-5);
+  align-items: start;
+}
+
+.v-ledger__stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding-right: var(--sp-5);
+  border-right: 1px solid var(--hairline);
+}
+.v-ledger__summary-grid > .v-ledger__stat:nth-child(3) { border-right: none; }
+
+.v-ledger__stat-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-ledger__stat-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-ledger__stat-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  letter-spacing: -0.02em;
+  color: var(--gold-bright);
+  line-height: 1.1;
+}
+.v-ledger__stat-sub {
+  font-size: var(--t-xs);
+}
+
+/* the trend cell spans the right column */
+.v-ledger__summary-trend {
+  grid-row: 1 / 2;
+  grid-column: 4 / 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  align-self: stretch;
+}
+.v-ledger__trend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-ledger__trend-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* best-yielding run — sits under the trend in the right column */
+.v-ledger__best {
+  grid-column: 4 / 5;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: var(--sp-3);
+  border-top: 1px solid var(--hairline);
+}
+.v-ledger__best-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-ledger__best-icon { color: var(--gold); }
+.v-ledger__best-name {
+  font-size: var(--t-sm);
+  color: var(--ink-bright);
+  line-height: 1.3;
+}
+.v-ledger__best-roi {
+  font-size: var(--t-sm);
+  font-weight: 600;
+}
+
+/* ════════ Ledger table ═══════════════════════════════════════════════════ */
+.v-ledger__tablewrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.v-ledger__caption {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+.v-ledger__caption-title {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  letter-spacing: -0.02em;
+  color: var(--ink-bright);
+}
+.v-ledger__caption-sub { font-size: var(--t-sm); }
+
+.v-ledger__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-lg);
+  background: var(--bg-surface);
+}
+
+.v-ledger__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-sm);
+}
+
+.v-ledger__th {
+  position: sticky;
+  top: 0;
+  background: var(--bg-surface);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--hairline);
+  white-space: nowrap;
+}
+.v-ledger__th--right { text-align: right; }
+.v-ledger__th--left { text-align: left; }
+
+.v-ledger__td {
+  padding: var(--sp-3) var(--sp-4);
+  border-bottom: 1px solid var(--hairline-soft);
+  color: var(--ink);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.v-ledger__td--right { text-align: right; }
+.v-ledger__td--left { text-align: left; }
+
+/* rows behave like buttons — a calm, expensive hover */
+.v-ledger__row { cursor: pointer; outline: none; }
+.v-ledger__row:hover .v-ledger__td { background: var(--bg-raised); }
+.v-ledger__row:focus-visible .v-ledger__td {
+  background: var(--bg-raised);
+  box-shadow: inset 0 0 0 1px var(--gold-ember);
+}
+.v-ledger__row.is-open .v-ledger__td {
+  background: var(--bg-raised);
+  border-bottom-color: transparent;
+}
+.v-ledger__row.is-projected .v-ledger__name { color: var(--ink-muted); }
+.v-ledger__row.is-projected .v-ledger__date { font-style: italic; }
+
+.v-ledger__date { color: var(--ink-muted); font-size: var(--t-xs); }
+.v-ledger__base { color: var(--cyan); }
+
+.v-ledger__namecell { min-width: 0; }
+.v-ledger__name { color: var(--ink-bright); }
+.v-ledger__caret {
+  display: inline-flex;
+  align-items: center;
+  margin-right: var(--sp-2);
+  color: var(--ink-faint);
+  vertical-align: middle;
+}
+.v-ledger__caret .icon { transition: transform var(--dur) var(--ease-out); }
+.v-ledger__caret.is-open .icon { transform: rotate(90deg); color: var(--gold); }
+
+.v-ledger__host {
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+.v-ledger__cost { color: var(--gold-bright); }
+.v-ledger__roi { font-weight: 600; }
+.v-ledger__payback { color: var(--ink); }
+.v-ledger__status { font-size: var(--t-xs); }
+
+/* ════════ Expandable detail row ══════════════════════════════════════════ */
+.v-ledger__detailrow .v-ledger__detailcell {
+  padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--bg-inset);
+}
+.v-ledger__detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+}
+.v-ledger__detail-cols {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: var(--sp-6);
+}
+.v-ledger__detail-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.v-ledger__detail-blockhead {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-ledger__detail-blocktitle {
+  font-size: var(--t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.v-ledger__metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+}
+.v-ledger__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+.v-ledger__metric-label {
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+}
+.v-ledger__metric-value {
+  font-size: var(--t-base);
+  color: var(--ink-bright);
+}
+
+.v-ledger__tps {
+  display: flex;
+  gap: var(--sp-5);
+  align-items: center;
+}
+.v-ledger__tps-chart { flex: 0 0 auto; }
+.v-ledger__tps-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2) var(--sp-4);
+  flex: 1 1 auto;
+}
+
+.v-ledger__detail-note {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+.v-ledger__note-icon { color: var(--gold-deep); flex: 0 0 auto; margin-top: 2px; }
+
+.v-ledger__cmd {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-ledger__cmd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.v-ledger__cmd-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-ledger__cmd-code {
+  display: block;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-void);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  font-size: var(--t-sm);
+  color: var(--cyan);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.v-ledger__copy { font-size: var(--t-xs); padding: var(--sp-1) var(--sp-3); gap: var(--sp-1); }
+
+/* ════════ Modeller — "Model a new investment" ════════════════════════════ */
+.v-ledger__modeller {
+  padding: var(--sp-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.v-ledger__modeller-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-ledger__modeller-icon { color: var(--gold); }
+.v-ledger__modeller-title {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  letter-spacing: -0.01em;
+  color: var(--ink-bright);
+}
+.v-ledger__modeller-sub { font-size: var(--t-sm); max-width: 62ch; }
+
+.v-ledger__fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+.v-ledger__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-ledger__field-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-ledger__input {
+  width: 100%;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  color: var(--ink-bright);
+  font-family: var(--font-mono);
+  font-size: var(--t-base);
+  text-align: right;
+}
+.v-ledger__input:focus-visible {
+  outline: none;
+  border-color: var(--gold-deep);
+  box-shadow: var(--glow-gold);
+}
+
+.v-ledger__outs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-4);
+  padding: var(--sp-4) 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+.v-ledger__out {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.v-ledger__out-label {
+  font-size: var(--t-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.v-ledger__out-figure {
+  font-family: var(--font-display);
+  font-size: var(--t-xl);
+  letter-spacing: -0.02em;
+  color: var(--ink-bright);
+}
+
+.v-ledger__add { align-self: flex-start; gap: var(--sp-2); }
+
+/* ════════ Responsive ═════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .v-ledger__summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .v-ledger__summary-grid > .v-ledger__stat { border-right: none; }
+  .v-ledger__summary-trend,
+  .v-ledger__best { grid-column: auto; grid-row: auto; }
+  .v-ledger__detail-cols { grid-template-columns: 1fr; }
+  .v-ledger__fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v-ledger__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .v-ledger { padding: var(--sp-4) var(--sp-3) var(--sp-8); }
+  .v-ledger__summary-grid,
+  .v-ledger__outs,
+  .v-ledger__fields { grid-template-columns: 1fr; }
+  .v-ledger__tps { flex-direction: column; align-items: stretch; }
+}
+
+/* Reduced motion: kill the caret rotation transition. (Motion-driven reveals
+ * are already gated inside the motion library.) */
+@media (prefers-reduced-motion: reduce) {
+  .v-ledger__caret .icon { transition: none; }
+}

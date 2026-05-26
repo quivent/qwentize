@@ -122,6 +122,7 @@ llama.cpp endpoint (the one `serve` launches, or a remote box). Endpoints are
 | `talk use <name>` | set the default endpoint |
 | `talk add <name> <url>` | add or update an endpoint (e.g. `talk add mac 192.168.1.42:8080`) |
 | `talk rm <name>` | remove an endpoint |
+| `ui [--port --host -e --key --open]` | serve the embedded qwentize web interface (replaces the default llama.cpp/Qwen web chat UI) and reverse-proxy the chosen endpoint — same endpoint resolution as `talk` |
 
 `-e` takes an endpoint name **or** a raw `http(s)://` URL. A bearer key comes
 from `--key` or `$QWENTIZE_API_KEY` (for servers started with `--api-key`).
@@ -135,6 +136,40 @@ qwentize talk chat -s "You are terse."            # interactive, with a system p
 qwentize talk add mac 192.168.1.42:8080           # register the M4's server
 qwentize talk ask -e mac "hello from the mac?"    # target it per-call
 ```
+
+### The web interface (`ui`)
+
+`talk` is the terminal client; `ui` is the browser one. It serves a full-screen
+**"Aurum"** web app baked into the binary via `go:embed` — one binary, no node,
+no bundler, no runtime CDN, fully offline like the rest of qwentize — and
+reverse-proxies your endpoint so the browser never touches CORS or a key. It is
+a cleaner, faster, wealth-themed **replacement for the stock llama.cpp/Qwen web
+chat UI**: tokens as currency, models as assets, a faster decoder as a higher
+yield.
+
+Run it next to a server:
+
+```bash
+qwentize serve ~/models/q35-Q4_K_M.gguf &         # server side
+qwentize ui                                       # open the browser, proxy the default endpoint
+qwentize ui -e mac                                # target another box (same endpoint names as talk)
+qwentize ui --port 9000 --open=false              # custom port, don't auto-open
+```
+
+`-e` takes an endpoint name **or** a raw `http(s)://` URL (defaults to the config
+`default_endpoint`, exactly like `talk`); `--key` (or `$QWENTIZE_API_KEY`) is the
+bearer injected on proxied calls for servers started with `--api-key`; `--port`
+[8088] and `--host` [127.0.0.1] set the listen address; `--open` [true] launches
+your browser. Ctrl-C stops it.
+
+Beyond chat, the app frames qwentize as a compute economy and a visual-model
+launchpad. The panels that read **live** off the proxied server are the chat
+**Atrium**, the speculative-decoding **Quiver** (token cost and MTP savings), the
+**Engine** metrics, and the embedded **Pipeline** as a living map. The
+**Treasury** (model assets), the training-run ROI **Ledger**, and the
+**Forge**/**Studio** (Vision) panels for building, training, and envisioning new
+visual models are **aspirational** — they ship with honest, clearly-labelled
+demo data, ready to be wired to real backends.
 
 ### Observe a running server — `server` (status / metrics / bench)
 `talk` *converses* with a server; `server` *observes* one — the numbers a custom
@@ -297,6 +332,10 @@ Primitives, all in `helpers.go` / `banner.go`:
    »»———→          ← gold arrows
    fire ahead      ← gold     verify behind  ← cyan     (rest dim)
 ```
+
+The web interface (`qwentize ui`) carries the same palette philosophy into the
+browser — **cyan** structure, **gold** accent, **jade** growth — rendered as the
+"Aurum" theme: molten gold over obsidian, with the same `»»———→` quiver motif.
 
 ## License
 

@@ -1,1 +1,335 @@
-/* envision.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* envision.css — "Vision" view. Scoped under .v-envision. Tokens only; no
+ * hardcoded hex, no bare element selectors. Motion gated behind
+ * prefers-reduced-motion with a calm static fallback. Owned by agent 19. */
+
+.v-envision {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--sp-5) var(--sp-6) var(--sp-8);
+}
+
+/* ── header ── */
+.v-envision__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+.v-envision__title {
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  color: var(--ink-bright);
+  background: var(--grad-aurum);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.v-envision__tagline {
+  margin-top: var(--sp-1);
+  font-size: var(--t-sm);
+  max-width: 60ch;
+}
+.v-envision__demochip { flex: none; margin-top: var(--sp-2); }
+
+/* ── prompt bar ── */
+.v-envision__promptbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  flex-wrap: wrap;
+}
+.v-envision__promptfield {
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+.v-envision__promptfield:focus-within {
+  border-color: var(--gold-ember);
+  box-shadow: var(--glow-gold);
+}
+.v-envision__prompticon { color: var(--gold); flex: none; }
+.v-envision__promptinput {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--ink-bright);
+  font-size: var(--t-base);
+}
+.v-envision__promptinput::placeholder { color: var(--ink-faint); }
+.v-envision__promptactions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.v-envision__seed {
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ── layout ── */
+.v-envision__layout {
+  display: grid;
+  grid-template-columns: 1fr minmax(320px, 0.62fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+.v-envision__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.v-envision__panel { padding: var(--sp-4) var(--sp-5) var(--sp-5); }
+.v-envision__panelhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-4);
+}
+.v-envision__paneltitle { font-size: var(--t-xl); color: var(--ink-bright); }
+.v-envision__panelsub { font-size: var(--t-xs); max-width: 48ch; }
+
+/* ── set grid ── */
+.v-envision__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--sp-4);
+}
+.v-envision__tile {
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--bg-inset);
+  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur) var(--ease-out), box-shadow var(--dur) var(--ease-out);
+}
+.v-envision__tile:hover {
+  border-color: var(--gold-ember);
+  box-shadow: var(--shadow-card);
+}
+.v-envision__tilecanvaswrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: var(--bg-void);
+}
+.v-envision__tilecanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.v-envision__tilebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-top: 1px solid var(--hairline);
+}
+.v-envision__tilename {
+  font-size: var(--t-sm);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.v-envision__tileacts { display: flex; gap: var(--sp-1); flex: none; }
+.v-envision__tileact {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--ink-muted);
+  border: 1px solid transparent;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.v-envision__tileact:hover {
+  color: var(--gold-bright);
+  border-color: var(--gold-ember);
+  background: rgba(217, 180, 90, 0.08);
+}
+
+/* ── latent map ── */
+.v-envision__mapstage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 7 / 5;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background: var(--bg-inset);
+  touch-action: none;
+  cursor: crosshair;
+}
+.v-envision__mapcanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.v-envision__crosshair {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: var(--r-pill);
+  border: 2px solid var(--gold-bright);
+  background: rgba(246, 223, 154, 0.12);
+  box-shadow: var(--glow-gold);
+  transform: translateZ(0);
+  transition: box-shadow var(--dur-fast) var(--ease-out);
+}
+.v-envision__crosshair::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: var(--r-pill);
+  background: var(--gold-bright);
+}
+.v-envision__crosshair:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+/* ── focus preview ── */
+.v-envision__focusname {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  color: var(--gold-bright);
+}
+.v-envision__focuswrap {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background: var(--bg-void);
+}
+.v-envision__focuscanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transition: opacity var(--dur) var(--ease-out);
+}
+.v-envision__focusparams {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-2) var(--sp-4);
+  margin: var(--sp-4) 0;
+}
+.v-envision__param {
+  display: grid;
+  grid-template-columns: 56px 1fr 40px;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-envision__paramlabel {
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.v-envision__parambar {
+  height: 4px;
+  border-radius: var(--r-pill);
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  overflow: hidden;
+}
+.v-envision__parambar i {
+  display: block;
+  height: 100%;
+  background: var(--grad-aurum);
+  transition: width var(--dur) var(--ease-out);
+}
+.v-envision__paramval {
+  font-size: var(--t-xs);
+  color: var(--ink);
+  text-align: right;
+}
+.v-envision__focusactions { display: flex; gap: var(--sp-2); }
+
+/* ── lineage ── */
+.v-envision__lineagestage {
+  position: relative;
+  width: 100%;
+  min-height: 160px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--hairline);
+  background: var(--bg-inset);
+}
+.v-envision__lineagesvg {
+  display: block;
+  width: 100%;
+  height: 200px;
+}
+.v-envision__lineageempty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-4);
+  text-align: center;
+  font-size: var(--t-sm);
+}
+.v-envision__lnode { cursor: pointer; }
+.v-envision__lnode circle { transition: r var(--dur-fast) var(--ease-out); }
+.v-envision__lnode:hover circle:nth-child(2),
+.v-envision__lnode:focus-visible circle:nth-child(2) { r: 8; }
+.v-envision__lnode:focus-visible { outline: none; }
+.v-envision__lnode:focus-visible circle:first-child {
+  stroke: var(--gold-bright);
+  stroke-width: 1.5;
+}
+.v-envision__lnodelabel {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  fill: var(--ink-muted);
+}
+
+/* ── motion: only the dreamy breathing sheen, gated ── */
+@media (prefers-reduced-motion: no-preference) {
+  .v-envision.is-breathing .v-envision__focuscanvas {
+    animation: v-envision-breathe 8s var(--ease-out) infinite alternate;
+  }
+  .v-envision.is-breathing .v-envision__crosshair {
+    animation: v-envision-pulse 3.2s var(--ease-out) infinite alternate;
+  }
+}
+@keyframes v-envision-breathe {
+  0% { opacity: 0.92; filter: saturate(1) brightness(1); }
+  100% { opacity: 1; filter: saturate(1.08) brightness(1.05); }
+}
+@keyframes v-envision-pulse {
+  0% { box-shadow: 0 0 12px rgba(217, 180, 90, 0.22); }
+  100% { box-shadow: 0 0 26px rgba(217, 180, 90, 0.42); }
+}
+
+/* ── responsive ── */
+@media (max-width: 1024px) {
+  .v-envision__layout { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .v-envision { padding: var(--sp-4) var(--sp-4) var(--sp-6); }
+  .v-envision__title { font-size: var(--t-2xl); }
+  .v-envision__focusparams { grid-template-columns: 1fr; }
+  .v-envision__promptactions { width: 100%; justify-content: space-between; }
+}

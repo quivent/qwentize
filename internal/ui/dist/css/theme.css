@@ -1,1 +1,467 @@
-/* theme.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* theme.css — cross-cutting RESPONSIVE + THEMING + ACCESSIBILITY layer.
+ * Owned by agent 24. Imported LAST by main.css, so every rule here cascades
+ * over the modules WITHOUT editing any of them. Tokens only — no hardcoded hex;
+ * where a new value is needed it is exposed as a CSS custom property under a
+ * scoped selector so it can be themed/retuned in one place. Aurum: molten gold
+ * over obsidian. Be surgical; never fight the design.
+ *
+ * Map of this file:
+ *   §A  Accessibility — focus rings, reduced motion, contrast, tap targets
+ *   §B  Theming — refined Platinum (cooler / paler / still luxurious)
+ *   §C  Responsive — ≤1100px (collapse dock) and ≤720px (rail → bottom bar)
+ *   §D  Ambient canvas + overflow guards on small screens
+ */
+
+/* ════════════════════════════════════════════════════════════════════════ *
+ *  §A  ACCESSIBILITY POLISH (belt-and-suspenders over the foundation)        *
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* A.1 — Visible gold :focus-visible ring on EVERY interactive surface, in case
+ * any module suppressed or overrode it. base.css sets a generic ring; here we
+ * make sure the interactive *classes* and ARIA roles always get one, and that
+ * it sits above neighbouring chrome. We use box-shadow as a second ring so it
+ * shows even where outline is clipped by overflow:hidden ancestors. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+[role="button"]:focus-visible,
+[role="link"]:focus-visible,
+[role="option"]:focus-visible,
+[role="menuitem"]:focus-visible,
+[role="menuitemradio"]:focus-visible,
+[role="menuitemcheckbox"]:focus-visible,
+[role="tab"]:focus-visible,
+[role="switch"]:focus-visible,
+[contenteditable]:focus-visible,
+.btn:focus-visible,
+.chip:focus-visible,
+.app-rail__item:focus-visible,
+.app-rail__btn:focus-visible,
+.app-rail__crest:focus-visible,
+.app-endpoint__btn:focus-visible,
+.app-model__btn:focus-visible,
+.app-palettebtn:focus-visible,
+.app-menu__item:focus-visible,
+.c-composer__icon-btn:focus-visible,
+.c-composer__send:focus-visible,
+.c-composer__gear:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(217, 180, 90, 0.22);
+  border-radius: var(--r-sm);
+}
+/* The composer textarea opts out of outline by design; restore a visible cue
+ * by lighting its containing bar so keyboard users see where focus landed. */
+.c-composer__input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.c-composer__bar:focus-within {
+  outline: 2px solid transparent; /* keep layout; real cue is the gold border */
+}
+
+/* A.2 — prefers-reduced-motion: globally neutralise motion as a final guard.
+ * base.css already covers animation/transition durations; we additionally kill
+ * transform-based hover lifts and smooth scrolling everywhere. The app remains
+ * fully usable and beautiful at rest. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0ms !important;
+  }
+  html { scroll-behavior: auto !important; }
+  .app-canvas,
+  .v-chat__scroll,
+  .v-chat__convs,
+  .v-treasury,
+  .app-dock,
+  .app-rail__nav { scroll-behavior: auto !important; }
+}
+
+/* A.3 — prefers-contrast: more — stronger hairlines + brighter text so the
+ * obsidian surfaces separate clearly and body copy lifts toward heading ink.
+ * We retune tokens under the media query so the whole UI inherits it. */
+@media (prefers-contrast: more) {
+  :root {
+    --hairline: #3A3E4A;
+    --hairline-soft: #2C2F39;
+    --ink: #ECEAE2;
+    --ink-muted: #C2BDB1;
+    --ink-faint: #8B867C;
+  }
+  :root[data-theme="platinum"] {
+    --hairline: #545A6A;
+    --hairline-soft: #3E4452;
+    --ink: #FAF9F4;
+    --ink-muted: #D6D2C6;
+    --ink-faint: #9B968C;
+  }
+  /* hairlines carry more weight when separation matters */
+  .surface, .card, .glass,
+  .app-topbar, .app-rail, .app-dock,
+  .btn, .chip,
+  .app-endpoint__btn, .app-model__btn, .app-palettebtn, .app-meter {
+    border-width: 1px;
+    border-color: var(--hairline);
+  }
+  /* the focus ring must remain unmistakable */
+  :focus-visible {
+    outline-width: 3px;
+  }
+}
+
+/* Honour forced-colors / Windows high-contrast: keep the focus ring visible. */
+@media (forced-colors: active) {
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible,
+  [role="button"]:focus-visible,
+  .app-rail__item:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
+/* A.4 — Touch / coarse-pointer: guarantee ≥44px tap targets on the small
+ * interactive controls that are tighter than that on desktop. Applied broadly
+ * but only where pointers are coarse, so the dense desktop layout is untouched. */
+@media (pointer: coarse) {
+  .app-rail__item,
+  .app-rail__btn,
+  .app-rail__crest {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .app-endpoint__btn,
+  .app-model__btn,
+  .app-palettebtn,
+  .app-meter {
+    min-height: 44px;
+  }
+  .app-menu__item {
+    min-height: 44px;
+  }
+  .c-composer__icon-btn,
+  .c-composer__gear {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .c-composer__send {
+    min-height: 44px;
+  }
+  /* small icon-only actions in views get a comfortable touch zone */
+  .v-chat__act,
+  .v-chat__conv-act,
+  .v-treasury__drawer-close {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+/* A.5 — Keyboard-scrollable regions. Scroll containers must be reachable and
+ * driven by arrow/PageUp/PageDown when focused. They are not natively
+ * focusable, so expose them to the tab order with a roving tabindex set here;
+ * a visible inset ring confirms focus without disturbing layout. */
+.app-canvas[tabindex],
+.app-dock,
+.v-chat__scroll,
+.v-treasury,
+.v-chat__convs {
+  scroll-behavior: smooth;
+}
+.app-dock:focus-visible,
+.v-chat__scroll:focus-visible,
+.v-treasury:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+/* ════════════════════════════════════════════════════════════════════════ *
+ *  §B  THEMING — refined PLATINUM (cooler, paler, still luxurious)           *
+ *  tokens.css already cools --bg-abyss and the golds; we deepen the          *
+ *  experience: paler surface contrast, cooler hairlines, gentler glow, and   *
+ *  ensure text contrast stays strong. We DO NOT redefine base tokens         *
+ *  destructively — only platinum-scoped refinements.                         *
+ * ════════════════════════════════════════════════════════════════════════ */
+
+:root[data-theme="platinum"] {
+  /* surfaces: a touch cooler & a hair lighter so panels read as polished metal
+   * rather than warm obsidian, while keeping the layered depth of the base. */
+  --bg-void:    #090B11;
+  --bg-surface: #14171F;
+  --bg-raised:  #1A1E27;
+  --bg-inset:   #0F1219;
+
+  /* hairlines pick up a faint cool sheen */
+  --hairline:      #2A2F3B;
+  --hairline-soft: #1F232D;
+
+  /* ink: brighter, cooler whites — keep strong contrast on the cooler ground */
+  --ink-bright: #F7F6F1;
+  --ink:        #DEDCD4;
+  --ink-muted:  #A6A299;
+  --ink-faint:  #6C6960;
+
+  /* gold-deep / ember rebalanced toward the paler platinum-gold so seams,
+   * markers and ember glints stay coherent with the lighter --gold above. */
+  --gold-deep:  #C7B488;
+  --gold-ember: #8C7E5A;
+
+  /* a soft platinum gradient reused where --grad-aurum-soft tints surfaces */
+  --grad-aurum-soft: linear-gradient(135deg, rgba(251, 243, 216, 0.12) 0%, rgba(230, 217, 176, 0.07) 100%);
+
+  /* glow: cooler and gentler — luxury via restraint, not blaze */
+  --glow-gold:   0 0 22px rgba(230, 217, 176, 0.24);
+  --shadow-card: 0 8px 32px rgba(0, 0, 0, 0.38);
+  --shadow-pop:  0 16px 48px rgba(0, 0, 0, 0.5);
+}
+
+/* Platinum: the molten edge-glints along chrome read paler/cooler. */
+:root[data-theme="platinum"] .app-topbar::after {
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(230, 217, 176, 0.30) 30%,
+    rgba(251, 243, 216, 0.50) 50%,
+    rgba(230, 217, 176, 0.30) 70%,
+    transparent 100%);
+  opacity: 0.45;
+}
+
+/* Platinum: gold ink on dark glass can wash out — anchor brand gold text to the
+ * brighter pale-gold so it keeps sufficient contrast over the cooler surfaces. */
+:root[data-theme="platinum"] .text-gold,
+:root[data-theme="platinum"] .app-meter.is-live .app-meter__val {
+  color: var(--gold-bright);
+}
+
+/* Platinum status dot: jade reads a touch cooler against the metal. */
+:root[data-theme="platinum"] .app-dot.is-online {
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.12);
+}
+
+/* ════════════════════════════════════════════════════════════════════════ *
+ *  §C  RESPONSIVE                                                            *
+ *  Shell grid (layout.css):                                                  *
+ *    columns var(--rail-w) 1fr var(--dock-w)  ·  rows var(--topbar-h) 1fr    *
+ *    areas  "topbar topbar topbar" / "rail canvas dock"                      *
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* ── ≤1100px : collapse the ticker dock ───────────────────────────────────
+ * Two columns (rail + canvas); dock hidden but conceptually reachable (its
+ * live data also lives in views / palette). Canvas absorbs the freed space. */
+@media (max-width: 1100px) {
+  .app-shell {
+    grid-template-columns: var(--rail-w) 1fr;
+    grid-template-areas:
+      "topbar topbar"
+      "rail   canvas";
+  }
+  .app-dock { display: none; }
+}
+
+/* ── ≤720px : MOBILE — left rail re-flows to a pinned BOTTOM bar ───────────
+ * Single column. Topbar on top, canvas in the middle (scrollable), rail at the
+ * bottom as a horizontal, evenly-spaced icon bar with safe-area inset. */
+@media (max-width: 720px) {
+  /* Expose the bottom-bar height (incl. safe-area inset) so the canvas can
+   * reserve room and content never hides behind the bar. */
+  :root {
+    --railbar-h: 56px;
+    --railbar-pad: env(safe-area-inset-bottom, 0px);
+  }
+
+  .app-shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: var(--topbar-h) 1fr auto;
+    grid-template-areas:
+      "topbar"
+      "canvas"
+      "rail";
+  }
+
+  /* ── topbar: reduce density. Keep endpoint dot + title + ⌘K; drop the
+   * model chip and the tok/s meter (both still available in views/dock/
+   * palette). The endpoint stays but compresses to its dot + caret. */
+  .app-topbar {
+    padding: 0 var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .app-topbar__title { font-size: var(--t-lg); }
+  .app-model,
+  .app-meter { display: none; }
+  /* shrink the endpoint switcher to essentials (dot + caret) */
+  .app-endpoint__name { max-width: 7ch; }
+
+  /* ── canvas: it is the scroll region; make sure it never overflows X and
+   * pads its bottom for the rail bar so view content (e.g. composer) clears
+   * the pinned bottom bar. */
+  .app-canvas {
+    overflow: hidden auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  /* ── rail → bottom bar ── */
+  .app-rail {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    gap: var(--sp-1);
+    width: 100%;
+    height: calc(var(--railbar-h) + var(--railbar-pad));
+    padding: 0 var(--sp-2);
+    padding-bottom: var(--railbar-pad);
+    border-right: none;
+    border-top: 1px solid var(--hairline);
+    overflow: visible;
+    /* sit above canvas content; layout.css gives it z just under the topbar */
+    z-index: var(--z-dock);
+  }
+  /* gold seam now glints along the TOP edge of the bottom bar */
+  .app-rail::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: -1px;
+    height: 1px;
+    background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(217, 180, 90, 0.32) 30%,
+      rgba(246, 223, 154, 0.5) 50%,
+      rgba(217, 180, 90, 0.32) 70%,
+      transparent 100%);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* crest folds into the bar as the home affordance, sized like a nav item */
+  .app-rail__crest {
+    width: 44px; height: 44px;
+    margin-bottom: 0;
+    flex: 0 0 auto;
+  }
+
+  /* nav becomes the horizontal, evenly-spaced strip of icons */
+  .app-rail__nav {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    gap: var(--sp-1);
+    width: auto;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+    height: 100%;
+  }
+
+  /* tap targets ≥44px; the active marker moves from the side to underneath */
+  .app-rail__item,
+  .app-rail__btn {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+  }
+  .app-rail__item[aria-current="page"] {
+    background: var(--grad-aurum-soft);
+  }
+  .app-rail__item[aria-current="page"]::before {
+    left: 50%;
+    top: auto;
+    bottom: -1px;
+    width: 22px;
+    height: 3px;
+    transform: translateX(-50%);
+  }
+
+  /* tooltips would point off-screen to the right and collide with the canvas;
+   * suppress them on the bottom bar (labels are conveyed via aria-label). */
+  .app-rail__tip { display: none; }
+
+  /* footer controls (theme + settings) sit inline in the bar, not stacked */
+  .app-rail__foot {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-1);
+    width: auto;
+    padding-top: 0;
+    margin-top: 0;
+    border-top: none;
+    flex: 0 0 auto;
+  }
+
+  /* ── view-level overflow guards on mobile ──
+   * The chat view at this width already re-flows its inner rail (its own
+   * ≤860px rule). Ensure its scroll area and composer clear the bottom bar
+   * and never push horizontal scroll. */
+  .v-chat__composer {
+    padding-left: var(--sp-3);
+    padding-right: var(--sp-3);
+  }
+  .v-chat__scroll {
+    padding-left: var(--sp-4);
+    padding-right: var(--sp-4);
+  }
+  /* the jump pill + offline card are anchored to the canvas bottom; nudge them
+   * up so the composer (which now sits just above the bottom bar) doesn't hide
+   * them. */
+  .v-chat__jump { bottom: calc(var(--sp-3) + 92px); }
+
+  /* keep any wide view content from forcing a horizontal scrollbar */
+  .app-canvas > * { max-width: 100%; }
+}
+
+/* ── very narrow (≤420px): trim the bottom bar a touch and tighten topbar ── */
+@media (max-width: 420px) {
+  .app-endpoint__name {
+    /* hide the text label, keep dot + caret — the endpoint name lives in the
+     * dropdown and the dock summary */
+    position: absolute;
+    width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+  .app-rail__nav { gap: 0; }
+}
+
+/* ── short viewports (landscape phones): keep the bottom bar usable without
+ * eating the whole canvas ── */
+@media (max-width: 720px) and (max-height: 480px) {
+  :root { --railbar-h: 48px; }
+  /* --topbar-h must be set where the grid reads it (.app-shell) to shrink the
+   * top row; setting it on .app-topbar alone would not reach the grid track. */
+  .app-shell { --topbar-h: 48px; }
+}
+
+/* ════════════════════════════════════════════════════════════════════════ *
+ *  §D  AMBIENT CANVAS + GLOBAL OVERFLOW GUARDS                               *
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* The #fx-aurum canvas is position:fixed/inset:0 and pointer-events:none, so it
+ * can't itself scroll — but on mobile browsers a fixed full-bleed element can
+ * provoke rubber-band/overflow. Pin it to the small viewport and clip the body
+ * so nothing can introduce a horizontal scrollbar. */
+.fx-aurum {
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 100%;
+  contain: strict;
+}
+
+@media (max-width: 720px) {
+  html, body {
+    overflow-x: hidden;
+    /* lock the document; the .app-canvas owns the scroll, like on desktop */
+    overscroll-behavior-y: contain;
+  }
+  /* defend against any single view emitting content wider than the viewport */
+  .app-shell { max-width: 100vw; overflow-x: hidden; }
+}

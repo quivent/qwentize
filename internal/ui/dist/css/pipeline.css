@@ -1,1 +1,522 @@
-/* pipeline.css — placeholder; filled by its owning subagent. Scope under your root class. */
+/* pipeline.css — "Pipeline": the embedded MTP pipeline as a living operations
+ * map. All selectors scoped under .v-pipeline. Tokens only — no hardcoded hex.
+ * Every animation is gated behind prefers-reduced-motion: no-preference, with a
+ * calm, fully legible static rest state (the diagram reads as static arrows and
+ * solid nodes with motion off). Owned by the pipeline view's subagent; do not
+ * edit other modules. */
+
+.v-pipeline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+  padding: var(--sp-6);
+  max-width: 1280px;
+  margin: 0 auto;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* ── Header ──────────────────────────────────────────────────────────────── */
+.v-pipeline__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.v-pipeline__title {
+  font-family: var(--font-display);
+  font-size: var(--t-3xl);
+  color: var(--ink-bright);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.v-pipeline__tagline {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  color: var(--ink-muted);
+  letter-spacing: 0.02em;
+}
+.v-pipeline__arrow {
+  color: var(--gold);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  text-shadow: var(--glow-gold);
+}
+.v-pipeline__sub {
+  margin-top: var(--sp-2);
+  font-size: var(--t-sm);
+  max-width: 56ch;
+}
+.v-pipeline__headmeta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* ── Card titles ─────────────────────────────────────────────────────────── */
+.v-pipeline__cardtitle {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  color: var(--ink-bright);
+}
+.v-pipeline__cardsub {
+  font-size: var(--t-sm);
+  margin-top: var(--sp-1);
+}
+
+/* ── Controls ────────────────────────────────────────────────────────────── */
+.v-pipeline__controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  padding: var(--sp-4) var(--sp-5);
+}
+.v-pipeline__controlsmain {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.v-pipeline__controlsmeta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.v-pipeline__run.is-running {
+  background: var(--bg-raised);
+  color: var(--gold-bright);
+  border-color: var(--gold-ember);
+}
+.v-pipeline__resumewrap {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.v-pipeline__resumelbl {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.v-pipeline__select {
+  appearance: none;
+  background: var(--bg-inset);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  color: var(--ink);
+  font-size: var(--t-sm);
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
+  max-width: 280px;
+}
+.v-pipeline__select:hover { border-color: var(--gold-ember); }
+.v-pipeline__select:disabled { opacity: 0.5; cursor: not-allowed; }
+.v-pipeline__prognote {
+  font-size: var(--t-xs);
+  letter-spacing: 0.04em;
+}
+
+/* ── The map / SVG diagram ───────────────────────────────────────────────── */
+.v-pipeline__map { padding: var(--sp-5); }
+.v-pipeline__maphead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-4);
+}
+.v-pipeline__legend {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.v-pipeline__legitem {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--t-xs);
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.v-pipeline__legdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+  border: 1px solid var(--hairline);
+}
+.v-pipeline__legitem.is-done .v-pipeline__legdot { background: var(--jade); border-color: var(--jade-deep); }
+.v-pipeline__legitem.is-running .v-pipeline__legdot { background: var(--gold); border-color: var(--gold-deep); }
+.v-pipeline__legitem.is-pending .v-pipeline__legdot { background: transparent; border-color: var(--ink-faint); }
+.v-pipeline__legitem.is-verify .v-pipeline__legdot { background: var(--cyan); border-color: var(--cyan-deep); }
+
+.v-pipeline__svgwrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--r-md);
+}
+.v-pipeline__svg {
+  display: block;
+  width: 100%;
+  min-width: 720px;
+  height: auto;
+}
+
+/* lanes */
+.v-pipeline__lane {
+  fill: var(--bg-inset);
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+.v-pipeline__lane.is-cyan { stroke: var(--cyan-deep); }
+.v-pipeline__lane.is-gold { stroke: var(--gold-ember); }
+.v-pipeline__lane.is-jade { stroke: var(--jade-deep); }
+.v-pipeline__lanelabel {
+  font-family: var(--font-display);
+  font-size: 14px;
+  fill: var(--ink-bright);
+}
+.v-pipeline__lanelabel.is-cyan { fill: var(--cyan); }
+.v-pipeline__lanelabel.is-gold { fill: var(--gold-bright); }
+.v-pipeline__lanelabel.is-jade { fill: var(--jade); }
+.v-pipeline__lanesub {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  fill: var(--ink-faint);
+}
+
+/* sequence threads (quiver connectors within a lane) */
+.v-pipeline__thread {
+  stroke: var(--hairline);
+  stroke-width: 2;
+  stroke-dasharray: 3 4;
+}
+.v-pipeline__thread.is-live {
+  stroke: var(--jade);
+  stroke-dasharray: none;
+  opacity: 0.85;
+}
+
+/* cross-lane artifact ribbons */
+.v-pipeline__ribbonpath {
+  fill: none;
+  stroke: var(--hairline);
+  stroke-width: 2.5;
+  stroke-dasharray: 4 5;
+}
+.v-pipeline__ribbon.is-active .v-pipeline__ribbonpath {
+  stroke: url(#pl-aurum);
+  stroke-dasharray: none;
+  opacity: 0.9;
+}
+.v-pipeline__ribbonflow {
+  fill: none;
+  stroke: var(--gold-bright);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 14 230;
+  opacity: 0.9;
+  filter: drop-shadow(0 0 4px rgba(217, 180, 90, 0.55));
+}
+.v-pipeline__ribbonlabel {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--ink-faint);
+}
+.v-pipeline__ribbonlabel.is-active { fill: var(--gold); }
+
+/* stage nodes */
+.v-pipeline__node { cursor: pointer; }
+.v-pipeline__node:focus { outline: none; }
+.v-pipeline__noderect {
+  fill: var(--bg-raised);
+  stroke: var(--hairline);
+  stroke-width: 1.5;
+  transition: stroke var(--dur-fast) var(--ease-out), fill var(--dur-fast) var(--ease-out);
+}
+.v-pipeline__node:hover .v-pipeline__noderect { stroke: var(--gold-ember); }
+.v-pipeline__node:focus-visible .v-pipeline__noderect {
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.v-pipeline__node.is-selected .v-pipeline__noderect {
+  stroke: var(--gold);
+  stroke-width: 2;
+}
+.v-pipeline__node.is-done .v-pipeline__noderect { stroke: var(--jade-deep); }
+.v-pipeline__node.is-running .v-pipeline__noderect { stroke: var(--gold); }
+.v-pipeline__node.is-verify .v-pipeline__noderect { stroke-dasharray: 2 3; }
+.v-pipeline__node.is-verify.is-done .v-pipeline__noderect { stroke: var(--cyan-deep); stroke-dasharray: none; }
+
+.v-pipeline__nodebadge {
+  fill: var(--bg-inset);
+  stroke: var(--ink-faint);
+  stroke-width: 1.5;
+}
+.v-pipeline__node.is-done .v-pipeline__nodebadge { fill: var(--jade-deep); stroke: var(--jade); }
+.v-pipeline__node.is-running .v-pipeline__nodebadge { fill: var(--gold-ember); stroke: var(--gold); }
+.v-pipeline__node.is-verify.is-done .v-pipeline__nodebadge { fill: var(--cyan-deep); stroke: var(--cyan); }
+.v-pipeline__nodebadgetext {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink-muted);
+  dominant-baseline: middle;
+}
+.v-pipeline__node.is-done .v-pipeline__nodebadgetext,
+.v-pipeline__node.is-running .v-pipeline__nodebadgetext { fill: var(--ink-bright); }
+
+.v-pipeline__nodetitle {
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+  fill: var(--ink);
+}
+.v-pipeline__node.is-pending .v-pipeline__nodetitle { fill: var(--ink-muted); }
+.v-pipeline__nodewhere {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--ink-faint);
+}
+
+/* ── Split: stage list + detail ──────────────────────────────────────────── */
+.v-pipeline__split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: var(--sp-5);
+  align-items: start;
+}
+.v-pipeline__listcard,
+.v-pipeline__detail { padding: var(--sp-5); }
+
+/* stage list */
+.v-pipeline__stages {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+}
+.v-pipeline__stage {
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  background: var(--bg-inset);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.v-pipeline__stage.is-selected { border-color: var(--gold); }
+.v-pipeline__stagebtn {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  text-align: left;
+  padding: var(--sp-3) var(--sp-4);
+  color: inherit;
+}
+.v-pipeline__statusdot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  border: 1px solid var(--ink-faint);
+  color: var(--ink-faint);
+}
+.v-pipeline__stage.is-done .v-pipeline__statusdot {
+  background: var(--jade-deep);
+  border-color: var(--jade);
+  color: var(--ink-bright);
+}
+.v-pipeline__stage.is-running .v-pipeline__statusdot {
+  background: var(--gold-ember);
+  border-color: var(--gold);
+  color: var(--ink-bright);
+}
+.v-pipeline__stagenum {
+  font-family: var(--font-mono);
+  font-size: var(--t-sm);
+  color: var(--gold);
+  flex: 0 0 auto;
+  width: 1.4em;
+  text-align: right;
+}
+.v-pipeline__stagebody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.v-pipeline__stagetitle {
+  font-size: var(--t-sm);
+  color: var(--ink-bright);
+  font-weight: 500;
+}
+.v-pipeline__stage.is-pending .v-pipeline__stagetitle { color: var(--ink-muted); }
+.v-pipeline__stagemeta {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.v-pipeline__stagewhere {
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+}
+.v-pipeline__tap {
+  font-size: var(--t-xs);
+  color: var(--cyan);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.v-pipeline__stagestatus {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-faint);
+  flex: 0 0 auto;
+}
+.v-pipeline__stage.is-done .v-pipeline__stagestatus { color: var(--jade); }
+.v-pipeline__stage.is-running .v-pipeline__stagestatus { color: var(--gold-bright); }
+
+/* detail drawer */
+.v-pipeline__detailempty {
+  display: flex;
+  align-items: center;
+  min-height: 160px;
+}
+.v-pipeline__detailbody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+.v-pipeline__detailhead {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-4);
+}
+.v-pipeline__detailnum {
+  font-family: var(--font-display);
+  font-size: var(--t-2xl);
+  color: var(--gold);
+  line-height: 1;
+  flex: 0 0 auto;
+}
+.v-pipeline__detailtitles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.v-pipeline__detailtitle {
+  font-family: var(--font-display);
+  font-size: var(--t-lg);
+  color: var(--ink-bright);
+}
+.v-pipeline__detailchips {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+}
+.v-pipeline__detaildesc {
+  font-size: var(--t-sm);
+  line-height: 1.6;
+  color: var(--ink);
+}
+.v-pipeline__cmdrow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.v-pipeline__cmdlbl {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.v-pipeline__cmdfield {
+  display: flex;
+  align-items: stretch;
+  gap: var(--sp-2);
+  background: var(--bg-void);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-md);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+}
+.v-pipeline__cmd {
+  flex: 1 1 auto;
+  font-family: var(--font-mono);
+  font-size: var(--t-xs);
+  color: var(--gold-bright);
+  align-self: center;
+  overflow-x: auto;
+  white-space: nowrap;
+  padding: var(--sp-1) 0;
+}
+.v-pipeline__copy {
+  flex: 0 0 auto;
+  padding: var(--sp-1) var(--sp-3);
+  font-size: var(--t-xs);
+}
+.v-pipeline__copy.is-copied {
+  color: var(--jade);
+  border-color: var(--jade-deep);
+}
+
+/* ── Animation — gated behind prefers-reduced-motion: no-preference ───────── */
+@media (prefers-reduced-motion: no-preference) {
+  /* the molten-gold packet sweeping along an active ribbon */
+  .v-pipeline__ribbonflow {
+    animation: v-pipeline-flow 2.4s linear infinite;
+  }
+  @keyframes v-pipeline-flow {
+    from { stroke-dashoffset: 244; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  /* the running stage's rect glows softly */
+  .v-pipeline__node.is-running .v-pipeline__noderect {
+    animation: v-pipeline-pulse 1.6s var(--ease-out) infinite;
+  }
+  @keyframes v-pipeline-pulse {
+    0%, 100% { filter: drop-shadow(0 0 0 rgba(217, 180, 90, 0)); }
+    50% { filter: drop-shadow(0 0 6px rgba(217, 180, 90, 0.5)); }
+  }
+
+  /* running spinner glyph in the list */
+  .v-pipeline__stage.is-running .v-pipeline__statusdot {
+    animation: v-pipeline-spin 1.4s linear infinite;
+  }
+  @keyframes v-pipeline-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* the live sequence thread between done stages gets a faint travelling sheen */
+  .v-pipeline__thread.is-live {
+    stroke-dasharray: 2 6;
+    animation: v-pipeline-thread 1.8s linear infinite;
+  }
+  @keyframes v-pipeline-thread {
+    from { stroke-dashoffset: 8; }
+    to { stroke-dashoffset: 0; }
+  }
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 880px) {
+  .v-pipeline { padding: var(--sp-4); }
+  .v-pipeline__split { grid-template-columns: 1fr; }
+}

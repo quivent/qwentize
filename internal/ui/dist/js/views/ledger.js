@@ -402,7 +402,7 @@ export default {
       const cells = [
         td("v-ledger__td--left mono v-ledger__date", { text: run.date }),
         td("v-ledger__td--left v-ledger__namecell",
-          el("span.v-ledger__caret", { class: isOpen ? "is-open" : null }, icon("chevron-right", { size: 14 })),
+          el("span.v-ledger__caret", { class: isOpen ? "is-open" : null }, icon("arrow", { size: 14 })),
           el("span.v-ledger__name", { text: run.name }),
         ),
         td("v-ledger__td--left",
@@ -618,7 +618,7 @@ export default {
       }));
 
       modeller.appendChild(el("div.v-ledger__modeller-head",
-        icon("calc", { size: 16, class: "v-ledger__modeller-icon" }),
+        icon("scales", { size: 16, class: "v-ledger__modeller-icon" }),
         el("h2.v-ledger__modeller-title", { text: "Model a new investment" }),
         el("span.chip.chip--demo", { text: "projection" }),
       ));
