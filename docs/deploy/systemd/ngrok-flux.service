@@ -1,0 +1,15 @@
+[Unit]
+Description=ngrok tunnel flux.graphics -> qwentize ui :8088
+After=network-online.target qwentize-ui.service
+Wants=network-online.target qwentize-ui.service
+
+[Service]
+# Reserved domain + authtoken come from the config; the agent auto-reconnects on
+# tunnel drop, and Restart=always covers a full process exit. --log=stdout sends
+# agent logs to journald so future drops are diagnosable (journalctl --user -u ngrok-flux).
+ExecStart=~/.local/bin/ngrok http --url=https://flux.graphics 8088 --config ~/.config/ngrok/ngrok.yml --log=stdout
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

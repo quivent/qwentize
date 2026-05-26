@@ -1,0 +1,15 @@
+[Unit]
+Description=qwentize web UI + model proxy (:8088 -> llama-server :8080)
+After=network-online.target qwentize-llama.service
+Wants=network-online.target qwentize-llama.service
+
+[Service]
+# Serves the embedded Aurum UI on :8088 and reverse-proxies the OpenAI/native
+# API + /stats + /bench to the local llama-server on :8080.
+ExecStart=~/qwentize/qwentize ui -e http://127.0.0.1:8080 --port 8088 --open=false
+Environment=NO_COLOR=1
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
