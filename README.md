@@ -55,13 +55,21 @@ and the artifacts flowing between them.
 - **HuggingFace** is the model exchange; **transfer** moves big artifacts box to
   box without round-tripping the hub.
 
-## Install / build
+## Install
+
+Idiomatic `go install` → `$(go env GOPATH)/bin` (`~/go/bin`), no sudo:
 
 ```bash
-go build -o qwentize .       # no third-party dependencies
-go install .                 # optional: into $GOPATH/bin
-qwentize install             # bootstrap: hf CLI + a Python venv for the converter
+# straight from the repo (private → set GOPRIVATE once)
+GOPRIVATE=github.com/quivent/* go install github.com/quivent/qwentize@latest
+
+# or from a checkout
+git clone git@github.com:quivent/qwentize.git
+cd qwentize && go install .
 ```
+
+Put `~/go/bin` on PATH: `export PATH="$PATH:$(go env GOPATH)/bin"`. No
+third-party deps. Then `qwentize install` bootstraps `hf` + the converter venv.
 
 ## Commands
 
@@ -202,13 +210,36 @@ qwentize transfer gh200:~/checkpoints/mtp/ ~/models/mtp-head/
 - **Training is off-box.** A 27B base in bf16 (~54 GB) does not fit 24 GB VRAM /
   31 GB RAM. `requirements train` will say so.
 
-## Look
+## Design — look & colour
 
 The banner (shown on no-args, `--help`, `version`) is an ANSI-Shadow figlet
-**QWENTIZE** — cyan block faces, dim shadows — with a gold quiver-arrow motif:
-*fire ahead, verify behind*, the speculative-decoding metaphor. Commands share a
-palette: cyan structure, gold accents, green/yellow/red status glyphs
-(`✓ ✗ !`), dim labels.
+**QWENTIZE** — cyan block faces over dim shadows for a 3-D read — with a gold
+quiver-arrow motif: *fire ahead, verify behind*, the speculative-decoding
+metaphor. Run `qwentize` in a real terminal to see it rendered (a Markdown
+viewer shows the escapes, not the colour).
+
+The palette is consistent across every command (defined in `helpers.go`):
+
+| Role | Colour | ANSI | Used for |
+|---|---|---|---|
+| primary | cyan | `\033[36m` | wordmark faces, section titles, structure (`│`, arrows) |
+| accent | gold | `\033[33m` | the `»` bullet, quiver arrows, step counters, warnings |
+| success | green | `\033[32m` | `✓` ok marks |
+| error | red | `\033[31m` | `✗` fail marks |
+| dim | gray | `\033[2m` | shadows, rule lines, labels, hints |
+| bold | — | `\033[1m` | wordmark + titles (combined with cyan) |
+
+Primitives, all in `helpers.go` / `banner.go`:
+- **banner** — `colorizeWordmark()` paints block glyphs (`█▄▀`) cyan, shadow glyphs (`╗╝═║`) dim.
+- **section** — dim rule line + gold `»` + bold-cyan title.
+- **status** — `okMark ✓` (green), `failMark ✗` (red), `warnMark !` (gold).
+- **kv** — dim label + cyan `│` + value; **step** — `[n/total] →` progress.
+
+```
+   QWENTIZE        ← bold cyan faces, dim shadows
+   »»———→          ← gold arrows
+   fire ahead      ← gold     verify behind  ← cyan     (rest dim)
+```
 
 ## License
 

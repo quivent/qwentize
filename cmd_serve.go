@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/joshkornreich/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/gguf"
 )
 
 // cmdServe launches llama-server with the optimization flags that actually

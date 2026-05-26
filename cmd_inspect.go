@@ -9,7 +9,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/joshkornreich/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/gguf"
 )
 
 func cmdInspect(cfg Config, args []string) error {

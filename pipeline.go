@@ -7,7 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 
-	"github.com/joshkornreich/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/gguf"
 )
 
 // A pstep is one stage of the embedded MTP pipeline. Local stages run by

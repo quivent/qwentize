@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/joshkornreich/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/gguf"
 )
 
 // cmdPatch applies the MTP patch series onto the fork's base branch and builds

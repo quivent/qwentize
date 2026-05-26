@@ -8,7 +8,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/joshkornreich/qwentize/internal/gguf"
+	"github.com/quivent/qwentize/internal/gguf"
 )
 
 // cmdStats prints a quantitative breakdown of a GGUF: parameter count, on-disk
