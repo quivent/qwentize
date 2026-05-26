@@ -1,89 +1,173 @@
-# qwentize
-
-The Qwen MTP / speculative-decoding ops driver. One dependency-free Go binary
-to run the whole pipeline across machines: pull/push models from HuggingFace,
-inspect GGUFs for the NextN/MTP head, patch + build llama.cpp, convert HF
-weights into head-bearing GGUFs, train heads (remote), transfer models between
-boxes, tune the speculative chain, and serve.
-
-## Why
-
-The MTP speculative-decoding stack only works on a GGUF that carries the
-**NextN/MTP head** (block 64, `nextn_predict_layers > 0`). A stock
-`convert_hf_to_gguf.py` strips those tensors, so a normally-converted model is
-*head-less* and the draft graph aborts. Telling those apart by hand cost real
-time — `qwentize inspect` makes it a one-liner, and the rest of the commands
-keep the three roles straight: **train off-box (H100/GH200/Mac) → convert &
-serve here (CUDA)**.
-
-## Build
-
-```bash
-go build -o qwentize .
-# optional: install to ~/go/bin
-go install .
+```
+ ██████╗ ██╗    ██╗███████╗███╗   ██╗████████╗██╗███████╗███████╗
+██╔═══██╗██║    ██║██╔════╝████╗  ██║╚══██╔══╝██║╚══███╔╝██╔════╝
+██║   ██║██║ █╗ ██║█████╗  ██╔██╗ ██║   ██║   ██║  ███╔╝ █████╗
+██║▄▄ ██║██║███╗██║██╔══╝  ██║╚██╗██║   ██║   ██║ ███╔╝  ██╔══╝
+╚██████╔╝╚███╔███╔╝███████╗██║ ╚████║   ██║   ██║███████╗███████╗
+ ╚══▀▀═╝  ╚══╝╚══╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝   ╚═╝╚══════╝╚══════╝
+   »»———→   Qwen MTP ops · fire ahead, verify behind
 ```
 
-No third-party dependencies.
+# qwentize
+
+One dependency-free Go binary that runs the whole **Qwen MTP (Multi-Token
+Prediction) speculative-decoding** pipeline — and runs each step on the machine
+where it belongs. It tunes, trains draft heads, patches and optimizes
+llama.cpp, converts and transfers models and their attributes, and pushes/pulls
+from HuggingFace.
+
+## Why it exists
+
+MTP speculative decoding only works on a GGUF that carries the **NextN/MTP
+head** (block 64, `nextn_predict_layers > 0`). A stock `convert_hf_to_gguf.py`
+silently strips those tensors, so a normally-converted model is *head-less* and
+the draft graph aborts at load. Telling the two apart by hand is slow and
+error-prone — `qwentize inspect` makes it one line, and every other command is
+built so the three roles below never get confused.
+
+## Architecture — three roles, one driver
+
+The work spans three very different machines. qwentize keeps the roles straight
+and the artifacts flowing between them.
+
+```
+   TRAIN  (80 GB-class: H100 / GH200 / M-series 128 GB)
+   ─────────────────────────────────────────────────────
+     build_training_data.py   ── cached hidden states ─┐
+     train_per_position_heads.py ── head.safetensors ──┤
+                                                        │  qwentize transfer (rsync)
+                                                        ▼
+   CONVERT + SERVE  (this CUDA box, 24 GB)
+   ─────────────────────────────────────────────────────
+     convert  (HF fp16 + mtp.* ─► head-bearing GGUF)
+     quantize ─► inspect (confirm: MTP head: YES)
+     patch    (git am MTP series ─► build llama-mtp-speculative)
+     serve / tune
+                         ▲
+                         │  qwentize pull / push / download
+                   HuggingFace
+```
+
+- **Train** the head where the frozen 27B base fits in memory — not this 24 GB
+  box. `qwentize train` assembles the two-phase pipeline and runs it over ssh.
+- **Convert + serve** here: `convert` bakes the head into a GGUF, `patch` builds
+  the MTP binary, `serve`/`tune` run it on CUDA.
+- **HuggingFace** is the model exchange; **transfer** moves big artifacts box to
+  box without round-tripping the hub.
+
+## Install / build
+
+```bash
+go build -o qwentize .       # no third-party dependencies
+go install .                 # optional: into $GOPATH/bin
+qwentize install             # bootstrap: hf CLI + a Python venv for the converter
+```
 
 ## Commands
 
+Grouped by the design you asked for: *tuning, training heads, patching,
+transferring, push/pull, llama.cpp optimization.*
+
+### Inspect & diagnose
 | Command | What it does |
 |---|---|
-| `inspect [--tensors] <gguf>` | arch, layers, ctx, and **MTP head: YES/NO** (the important one) |
-| `stats <gguf>` | params, bits/param, quantization mix, params by section (FFN/attn/SSM/…) |
+| `inspect [--tensors] <gguf>` | arch, layers, ctx, **MTP head: YES/NO** (pure-Go GGUF parser) |
+| `stats <gguf>` | params, bits/param, quant-type mix, params by section (FFN/attn/SSM/…) |
 | `doctor` | GPU, RAM, disk, toolchain, llama.cpp builds, fork/patch state |
 | `requirements [task]` | per-task readiness checklist (serve/convert/patch/tune/train) |
-| `install [--venv --no-torch]` | bootstrap: `hf` CLI + a Python venv with the converter deps |
-| `status` | local models (head vs head-less), builds |
-| `metrics bench <gguf>` / `metrics show` | run `llama-bench`, record pp/tg tok/s to `~/.qwentize/metrics.jsonl`, show history |
-| `pull [--dir D --include G] <alias\|org/repo>` | `hf download` a model |
-| `push [--private] <local> <alias\|org/repo>` | `hf upload` a dir/file |
-| `download [--dir D --dataset] <url\|org/dataset>` | resumable fetch of a direct URL or an HF dataset |
-| `patch [--base R --build-only --no-build]` | `git am` the MTP series onto the fork and build `llama-mtp-speculative` (CUDA) |
-| `convert [--out F --quant Q] <hf-dir>` | HF checkout → head-bearing GGUF → quantize, then verifies the head survived |
-| `serve [--ngl --ctx --fa --kvq --np] <gguf>` | `llama-server` with the flags that matter on 24 GB |
-| `tune [--kmax --thresh -n] <gguf>` | sweep `MTP_CHAIN_KMAX`×`MTP_CHAIN_THRESH`, report tok/s |
-| `train [--host --phase --base --heads --tokens --go]` | assemble/run the 2-phase head-training pipeline on a remote 80 GB-class GPU |
-| `transfer <src> <dst>` | rsync a model between machines (`alias:path` resolved from config) |
-| `config [init]` | show / write `~/.qwentize.json` |
+| `status` | local models tagged head vs head-less, plus builds |
 | `version` | banner + version + build state |
 
-## Look
+### HuggingFace — push / pull
+| Command | What it does |
+|---|---|
+| `pull [--dir D --include G] <alias\|org/repo>` | `hf download` a model |
+| `push [--private] <local> <alias\|org/repo>` | `hf upload` a dir/file |
+| `download [--dir D --dataset] <url\|org/dataset>` | resumable direct-URL or HF-dataset fetch |
 
-`qwentize` (no args), `--help`, and `version` print a two-tone **QWENTIZE**
-wordmark (ANSI-Shadow figlet; cyan block faces, dim shadows) with a gold
-quiver-arrow motif — *fire ahead, verify behind*, the speculative-decoding
-metaphor. Commands use a consistent palette: cyan structure, gold accents,
-green/yellow/red status glyphs (`✓ ✗ !`), dim labels.
+### Patch & convert — llama.cpp + the MTP head
+| Command | What it does |
+|---|---|
+| `patch [--base R --build-only --no-build]` | `git am` the MTP patch series onto the fork's base branch and build `llama-mtp-speculative` (CUDA); stops honestly on conflict with resolve instructions |
+| `convert [--out F --quant Q] <hf-dir>` | HF checkout → head-bearing GGUF → quantize, then **re-inspects to confirm the head survived** |
 
-## Config (`~/.qwentize.json`)
+### Serve & tune — optimize llama.cpp
+| Command | What it does |
+|---|---|
+| `serve [--ngl --ctx --fa --kvq --np] <gguf>` | `llama-server` with the flags that matter on 24 GB: full offload, flash-attention, KV-cache quant, continuous batching |
+| `tune [--kmax --thresh -n] <gguf>` | sweep `MTP_CHAIN_KMAX` × `MTP_CHAIN_THRESH` and report tok/s (refuses on a head-less model) |
+| `metrics bench <gguf>` / `metrics show` | run `llama-bench`, record pp/tg tok/s to `~/.qwentize/metrics.jsonl`, show history |
+
+### Train heads & transfer — cross-machine
+| Command | What it does |
+|---|---|
+| `train [--host --phase --base --heads --tokens --go]` | assemble / run the two-phase head-training pipeline on a remote 80 GB-class GPU |
+| `transfer <src> <dst>` | rsync a model between machines (`alias:path` resolved from config) |
+
+### Setup
+| Command | What it does |
+|---|---|
+| `install [--venv --no-torch]` | bootstrap `hf` + a Python venv with the converter deps |
+| `config [init]` | show / write `~/.qwentize.json` |
+
+## Config — `~/.qwentize.json`
 
 ```json
 {
   "models":      "/home/you/models",
+  "llamacpp":    "/home/you/llama.cpp",
   "fork":        "/home/you/llama.cpp-quivent",
   "patches":     "/home/you/qwen-mtp-llamacpp/patches",
+  "convert_py":  "/home/you/llama.cpp/convert_hf_to_gguf.py",
   "base_branch": "origin/socratic-kv-signals",
   "hosts":  { "gh200": "ubuntu@1.2.3.4", "mac": "you@mac.local" },
   "repos":  { "base35": "Qwen/Qwen3.5-27B", "base36": "Qwen/Qwen3.6-27B" }
 }
 ```
 
-`hf_token` is read from config or `$HF_TOKEN` at call time (never written by
-qwentize). Rotate any token you have pasted into a chat or terminal history.
+`hf_token` is read from config or `$HF_TOKEN` at call time and is **never
+written by qwentize**. Rotate any token pasted into a chat or shell history.
 
-## Typical flow (MTP on this box)
+## Canonical workflow — MTP on this box
 
 ```bash
-qwentize doctor                              # is the box ready?
-qwentize pull base35 --dir ~/models/q35-hf   # fp16 with the mtp.* head
-qwentize convert ~/models/q35-hf --quant Q4_K_M   # → head-bearing GGUF
-qwentize inspect ~/models/q35-hf-Q4_K_M.gguf      # confirm: MTP head: YES
-qwentize patch                               # build llama-mtp-speculative
-qwentize tune ~/models/q35-hf-Q4_K_M.gguf    # find the KMAX/THRESH sweet spot
-qwentize serve ~/models/Qwen3.6-27B-Q4_K_M.gguf --fa   # plain baseline
+qwentize doctor                                   # is the box ready?
+qwentize pull base35 --dir ~/models/q35-hf        # fp16 that carries the mtp.* head
+qwentize install                                  # converter venv (py3.14 has no torch wheels)
+qwentize convert ~/models/q35-hf --quant Q4_K_M   # → head-bearing GGUF, auto-verified
+qwentize inspect ~/models/q35-hf-Q4_K_M.gguf      # MTP head: YES
+qwentize patch                                    # build llama-mtp-speculative (CUDA)
+qwentize tune ~/models/q35-hf-Q4_K_M.gguf         # find the KMAX/THRESH sweet spot
+qwentize serve ~/models/q35-hf-Q4_K_M.gguf --fa   # serve
 ```
 
-> Note: stock **Qwen3.6-27B has no MTP head** (and is a VLM). The MTP head is a
-> 3.5 artifact. `qwentize inspect` will tell you before you waste a convert.
+Train a head first, on a remote GPU:
+
+```bash
+qwentize train --host gh200 --base Qwen/Qwen3.5-27B --heads 1 --go
+qwentize transfer gh200:~/checkpoints/mtp/ ~/models/mtp-head/
+```
+
+## Design notes (the things that bite)
+
+- **The head lives inside the GGUF.** There is no runtime side-load for
+  llama.cpp; the NextN head must be block 64 in the file. `convert` checks it.
+- **3.5 has the head; 3.6 does not.** Stock `Qwen/Qwen3.6-27B` ships no `mtp.*`
+  tensors and is a vision-language model — the MTP head is a 3.5 artifact.
+  `inspect` tells you before you waste a convert.
+- **Single-head MTP can be slower than plain decode** on llama.cpp; the headline
+  speedups are vs K=1 MTP, not vs plain. Always `tune` against a plain baseline.
+- **Training is off-box.** A 27B base in bf16 (~54 GB) does not fit 24 GB VRAM /
+  31 GB RAM. `requirements train` will say so.
+
+## Look
+
+The banner (shown on no-args, `--help`, `version`) is an ANSI-Shadow figlet
+**QWENTIZE** — cyan block faces, dim shadows — with a gold quiver-arrow motif:
+*fire ahead, verify behind*, the speculative-decoding metaphor. Commands share a
+palette: cyan structure, gold accents, green/yellow/red status glyphs
+(`✓ ✗ !`), dim labels.
+
+## License
+
+MIT.
