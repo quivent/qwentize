@@ -58,7 +58,7 @@ func serverUsage() {
 		{"bench", "load-test it: TTFT, decode tok/s, aggregate throughput, latency p50/p95"},
 	}
 	for _, r := range rows {
-		fmt.Printf("  %s %s %s\n", term.Bold(pad(r[0], 9)), term.Cyan.S("│"), r[1])
+		fmt.Printf("  %s %s %s\n", term.Bold(term.Pad(r[0], 9)), term.Cyan.S("│"), r[1])
 	}
 	fmt.Printf("\ncommon flags: %s  %s   %s\n",
 		term.Cyan.S("-e <endpoint|url>"), term.Cyan.S("--json"),

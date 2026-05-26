@@ -6,7 +6,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"github.com/quivent/qwentize/internal/gguf"
 	"github.com/quivent/qwentize/internal/term"
@@ -164,9 +163,9 @@ func pipelineShow(cfg Config, p ppar, name string, steps []pstep) {
 		if !done {
 			label = term.Dim(label) // pending stages recede
 		}
-		num := term.Gold.Seq() + fmt.Sprintf("%d", i+1) + pReset()
+		num := term.Gold.S(fmt.Sprintf("%d", i+1))
 		where := term.Dim("» " + s.where)
-		fmt.Printf("    %s  %s  %s  %s\n", glyph, num, pPad(label, 40), where)
+		fmt.Printf("    %s  %s  %s  %s\n", glyph, num, term.Pad(label, 40), where)
 		// the quiver thread between stages.
 		if i < len(steps)-1 {
 			fmt.Printf("    %s\n", pThread(done))
@@ -191,37 +190,4 @@ func pThread(done bool) string {
 	return term.Dim("╎")
 }
 
-// pPad right-pads s to n visible columns (ANSI-aware) for column alignment.
-func pPad(s string, n int) string {
-	w := pVisWidth(s)
-	if w >= n {
-		return s
-	}
-	return s + strings.Repeat(" ", n-w)
-}
-
-// pVisWidth counts visible runes, ignoring ANSI escapes.
-func pVisWidth(s string) int {
-	n, esc := 0, false
-	for _, r := range s {
-		switch {
-		case r == '\033':
-			esc = true
-		case esc && r == 'm':
-			esc = false
-		case esc:
-			// inside escape sequence
-		default:
-			n++
-		}
-	}
-	return n
-}
-
-// pReset returns Reset only when styling is on.
-func pReset() string {
-	if term.Enabled() {
-		return term.Reset
-	}
-	return ""
-}
+// (column alignment + width measurement live in internal/term: term.Pad / term.VisLen)

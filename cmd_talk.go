@@ -78,7 +78,7 @@ func talkUsage() {
 			fmt.Println()
 			continue
 		}
-		fmt.Printf("  %s %s %s\n", term.Bold(pad(r[0], 20)), term.Cyan.S("│"), r[1])
+		fmt.Printf("  %s %s %s\n", term.Bold(term.Pad(r[0], 20)), term.Cyan.S("│"), r[1])
 	}
 	fmt.Printf("\ncommon flags: %s  %s  %s  %s  %s\n",
 		term.Cyan.S("-e <endpoint|url>"), term.Cyan.S("-m <model>"),

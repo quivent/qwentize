@@ -10,6 +10,7 @@
 //	Bold/Dim/Italic/Under(s); Gradient(s, stops...)  inline styling
 //	Section/Rule/KV/KVw/Ok/Fail/Warn/Info/Step       text primitives
 //	Badge(text,c) Hex()                              chips + glyph
+//	VisLen(s) Pad(s,w)                               ANSI-aware width + align
 //	Node + NewNode/Child/Add/With/Render             honeycomb tree
 //	Table + NewTable/Row/Right/Render                aligned table
 package term
@@ -271,6 +272,19 @@ func rampAt(stops []Color, t float64) Color {
 // visibleLen returns the display width of s ignoring ANSI escape sequences.
 func visibleLen(s string) int {
 	return len([]rune(stripANSI(s)))
+}
+
+// VisLen is the display width of s, ignoring ANSI escape sequences — the one
+// width measure the whole CLI shares for column alignment.
+func VisLen(s string) int { return visibleLen(s) }
+
+// Pad right-pads s with spaces to w visible columns (ANSI-aware), so colored
+// cells align the same as plain ones.
+func Pad(s string, w int) string {
+	if d := w - visibleLen(s); d > 0 {
+		return s + strings.Repeat(" ", d)
+	}
+	return s
 }
 
 // stripANSI removes CSI ...m escape sequences for width measurement.

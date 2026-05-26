@@ -52,10 +52,6 @@ func dim(s string) string              { return term.Dim(s) }
 func step(n, total int, action string) { term.Step(n, total, action) }
 func kv(label, value string)           { term.KV(label, value) }
 
-// pad left-justifies s to width w in plain text, so callers can style after
-// padding — ANSI escapes have zero display width and would break alignment.
-func pad(s string, w int) string { return fmt.Sprintf("%-*s", w, s) }
-
 func die(format string, a ...any) {
 	fmt.Fprintf(os.Stderr, "%serror:%s "+format+"\n", append([]any{cRed, cReset}, a...)...)
 	os.Exit(1)
