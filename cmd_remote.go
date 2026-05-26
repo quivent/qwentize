@@ -44,26 +44,50 @@ func cmdTrain(cfg Config, args []string) error {
 	fs := flag.NewFlagSet("train", flag.ExitOnError)
 	host := fs.String("host", "", "config.hosts alias to run on (e.g. gh200, mac)")
 	phase := fs.String("phase", "all", "data | heads | all")
-	base := fs.String("base", "Qwen/Qwen3.5-27B", "fp16 base (must carry mtp.* for warm-start)")
+	base := fs.String("base", "Qwen/Qwen3.5-27B", "fp16 base (3.5 carries mtp.* for warm-start; 3.6 trains from scratch)")
 	heads := fs.Int("heads", 1, "number of MTP heads to train")
 	tokens := fs.Int64("tokens", 200_000_000, "training tokens (full recipe = 1e9)")
+	device := fs.String("device", "auto", "cuda | mps | auto (mps = Apple Silicon / M4 unified memory)")
+	textOnly := fs.Bool("text-only", false, "drop the vision tower (for VLM bases like 3.6)")
 	remoteRepo := fs.String("repo", "~/qwen-ops", "qwen-ops checkout path on the remote")
 	go_ := fs.Bool("go", false, "actually run over ssh (default: print the plan)")
 	_ = fs.Parse(args)
 
-	section("MTP head training plan")
-	info(fmt.Sprintf("base model : %s", *base))
-	info(fmt.Sprintf("heads      : %d", *heads))
-	info(fmt.Sprintf("tokens     : %d", *tokens))
-	if strings.Contains(*base, "3.6") {
-		warnMark("3.6 ships no mtp.* head → no warm-start, and it's a VLM:")
-		info(dim("  port build_training_data.py's hidden-state tap to model.language_model.layers first."))
+	// auto device: the M4 (host "mac") trains via MPS on its unified memory.
+	dev := *device
+	if dev == "auto" {
+		if *host == "mac" {
+			dev = "mps"
+		} else {
+			dev = "cuda"
+		}
+	}
+	hw, env := "80 GB-class GPU (H100/GH200)", ""
+	if dev == "mps" {
+		hw = "Apple Silicon / M4 unified memory (MPS)"
+		env = "PYTORCH_ENABLE_MPS_FALLBACK=1 "
 	}
 
-	dataCmd := fmt.Sprintf("cd %s && python3 training/build_training_data.py --hf-model %s --num-tokens %d --num-heads %d --output ~/data/mtp-train/",
-		*remoteRepo, *base, *tokens, *heads)
-	trainCmd := fmt.Sprintf("cd %s && python3 training/train_per_position_heads.py --main-model %s --data ~/data/mtp-train/ --num-heads %d --output ~/checkpoints/mtp/",
-		*remoteRepo, *base, *heads)
+	section("MTP head training plan")
+	kv("base", *base)
+	kv("heads", fmt.Sprintf("%d", *heads))
+	kv("tokens", fmt.Sprintf("%d", *tokens))
+	kv("device", dev+"  ("+hw+")")
+	if *textOnly || strings.Contains(*base, "3.6") {
+		kv("vision", cYel+"off"+cReset+" — text-only LLM tap")
+	}
+	if strings.Contains(*base, "3.6") {
+		warnMark("3.6 ships no mtp.* head → no warm-start; tap model.language_model.layers, train from scratch")
+	}
+
+	flags := fmt.Sprintf("--num-heads %d --device %s", *heads, dev)
+	if *textOnly || strings.Contains(*base, "3.6") {
+		flags += " --text-only"
+	}
+	dataCmd := fmt.Sprintf("cd %s && %spython3 training/build_training_data.py --hf-model %s --num-tokens %d %s --output ~/data/mtp-train/",
+		*remoteRepo, env, *base, *tokens, flags)
+	trainCmd := fmt.Sprintf("cd %s && %spython3 training/train_per_position_heads.py --main-model %s --data ~/data/mtp-train/ %s --output ~/checkpoints/mtp/",
+		*remoteRepo, env, *base, flags)
 
 	var steps []string
 	if *phase == "data" || *phase == "all" {
@@ -74,12 +98,12 @@ func cmdTrain(cfg Config, args []string) error {
 	}
 
 	if *host == "" || !*go_ {
-		section("remote commands (run on an 80GB-class GPU)")
+		section("remote commands — target: " + hw)
 		for _, s := range steps {
 			fmt.Printf("  %s\n", s)
 		}
 		if !*go_ {
-			info(dim("\nre-run with --host <alias> --go to execute over ssh."))
+			info(dim("\nre-run with --host <alias> --go to execute over ssh (e.g. --host mac for the M4)."))
 		} else {
 			return fmt.Errorf("--go requires --host")
 		}

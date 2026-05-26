@@ -95,6 +95,7 @@ func cmdConvert(cfg Config, args []string) error {
 	}
 
 	section("convert " + hf + " → " + f16)
+	info(dim("text LLM only; for a VLM base the vision tower is a separate mmproj (skipped)"))
 	if err := run(nil, "python3", *py, hf, "--outfile", f16, "--outtype", "f16"); err != nil {
 		return fmt.Errorf("conversion failed: %w", err)
 	}
